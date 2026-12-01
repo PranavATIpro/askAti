@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpenText, Plus, SidebarSimple } from '@phosphor-icons/react';
+import { BookOpenText, List, Plus, SidebarSimple } from '@phosphor-icons/react';
 import { AtiLogo } from './AtiLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { cn } from '../../lib/utils';
@@ -42,34 +42,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Labels fade in after the width has started to open, so text never pops in over a half-open rail.
   const label = 'animate-fade-in [animation-delay:80ms] whitespace-nowrap';
 
+  const toggle = (
+    <button
+      type="button"
+      onClick={() => setCollapsed((c) => !c)}
+      title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      aria-expanded={!collapsed}
+      aria-controls="app-sidebar"
+      className={cn(
+        // Fixed to the viewport's top-left corner: independent of the sidebar's width, page and theme.
+        'fixed left-4 top-[10px] z-50 grid h-9 w-9 place-items-center rounded-md border-none bg-transparent cursor-pointer',
+        'text-ink-subtle hover:text-ink hover:bg-surface-hover active:scale-90 active:bg-surface-subtle',
+        'transition-[color,background-color,transform] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand'
+      )}
+    >
+      <span key={collapsed ? 'menu' : 'close'} className="animate-fade-in grid place-items-center">
+        {collapsed ? <List size={20} /> : <SidebarSimple size={20} />}
+      </span>
+    </button>
+  );
+
   return (
+    <>
+    {toggle}
     <aside
+      id="app-sidebar"
       className={cn(
         'shrink-0 border-r border-line bg-surface flex flex-col h-full select-none overflow-hidden',
         'transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
         collapsed ? 'w-[68px]' : 'w-56'
       )}
     >
-      {/* Brand row */}
-      <div className={cn('h-14 shrink-0 flex items-center gap-1', collapsed ? 'justify-center px-2' : 'px-3 justify-between')}>
-        <button
-          type="button"
-          onClick={() => onTabChange('chat')}
-          title="AskAti"
-          aria-label="AskAti"
-          className="flex items-center justify-center cursor-pointer border-none bg-transparent rounded-md"
-        >
-          {collapsed ? <AtiLogo mark className="h-5 w-auto" /> : <AtiLogo className="h-7.5 w-auto animate-fade-in" />}
-        </button>
+      {/* Brand row. The toggle is a fixed-position control (below), so this row only reserves its space (56px) and never moves it. */}
+      <div className={cn('h-14 shrink-0 flex items-center', collapsed ? 'justify-center' : 'pl-14 pr-3')}>
         {!collapsed && (
           <button
             type="button"
-            onClick={() => setCollapsed(true)}
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-            className="p-1.5 rounded-md text-ink-subtle hover:text-ink hover:bg-surface-hover cursor-pointer border-none bg-transparent"
+            onClick={() => onTabChange('chat')}
+            title="AskAti"
+            aria-label="AskAti"
+            className="flex items-center justify-center cursor-pointer border-none bg-transparent rounded-md"
           >
-            <SidebarSimple size={16} />
+            <AtiLogo className="h-7.5 w-auto animate-fade-in" />
           </button>
         )}
       </div>
@@ -118,22 +133,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="flex-1" />
 
-      {/* Footer: just the theme toggle (and, on the folded rail, the unfold button) */}
+      {/* Footer: just the theme toggle  */}
       <div className="h-px bg-line mx-3" />
-      <div className={cn('py-3 flex', collapsed ? 'flex-col items-center gap-1 px-2' : 'items-center px-3')}>
+      <div className={cn('py-3 flex', collapsed ? 'justify-center px-2' : 'items-center px-3')}>
         <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
-        {collapsed && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            title="Expand sidebar"
-            aria-label="Expand sidebar"
-            className="p-2 rounded-md text-ink-subtle hover:text-ink hover:bg-surface-hover cursor-pointer border-none bg-transparent"
-          >
-            <SidebarSimple size={18} />
-          </button>
-        )}
       </div>
     </aside>
+    </>
   );
 };

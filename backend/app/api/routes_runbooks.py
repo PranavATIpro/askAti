@@ -1,17 +1,47 @@
 from typing import Optional, List
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
+from datetime import datetime, timezone
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Header
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.runbook import Runbook, RunbookStep
 from app.schemas.runbook import (
     RunbookResponse, RunbookDetailResponse, RunbookListResponse,
-    RunbookCreate, RunbookUpdate, RunbookStepResponse
+    RunbookCreate, RunbookUpdate, RunbookStepResponse, VerificationUpdate
 )
+from app.config import settings
 from app.services.search_service import SearchService
 from app.services.ingestion_service import compute_runbook_hash, IngestionService
 
 router = APIRouter(tags=["Runbooks"])
+
+
+def _summary(rb: Runbook) -> RunbookResponse:
+    resp = RunbookResponse.model_validate(rb)
+    resp.steps_count = len(rb.steps)
+    return resp
+
+
+def _detail(rb: Runbook) -> RunbookDetailResponse:
+    resp = RunbookDetailResponse.model_validate(rb)
+    resp.steps_count = len(rb.steps)
+    return resp
+
+
+def require_reviewer_key(x_admin_key: Optional[str] = Header(None)):
+    """
+    Changing a runbook's verification status needs the reviewer key (ADMIN_API_KEY). Unlike the ingestion routes, which let a request
+    with no key through, this one refuses it: AskAti has no user accounts or roles, so a shared secret is the only authorization it can
+    enforce. Anyone without the key can read the status but not change it.
+    """
+    if not settings.ADMIN_API_KEY or x_admin_key != settings.ADMIN_API_KEY:
+        raise HTTPException(status_code=403, detail="A valid reviewer key is required to change verification status")
+    return True
+
+
+@router.get("/reviewer/check")
+def check_reviewer_key(_authorized: bool = Depends(require_reviewer_key)):
+    """Lets the UI confirm a reviewer key at sign-in, before anyone tries to change a status with it."""
+    return {"ok": True}
 
 
 @router.get("/runbooks", response_model=RunbookListResponse)
@@ -39,24 +69,7 @@ def list_runbooks(
 
     response_items = []
     for rb in items:
-        resp = RunbookResponse(
-            id=rb.id,
-            title=rb.title,
-            description=rb.description,
-            form_type=rb.form_type,
-            ticket_type=rb.ticket_type,
-            category=rb.category,
-            product_area=rb.product_area,
-            components=rb.components,
-            source_type=rb.source_type,
-            source_page_id=rb.source_page_id,
-            source_url=rb.source_url,
-            content_hash=rb.content_hash,
-            source_updated_at=rb.source_updated_at,
-            created_at=rb.created_at,
-            updated_at=rb.updated_at,
-            steps_count=len(rb.steps)
-        )
+        resp = _summary(rb)
         response_items.append(resp)
 
     return RunbookListResponse(
@@ -75,25 +88,7 @@ def get_runbook_detail(runbook_id: str, db: Session = Depends(get_db)):
     if not rb:
         raise HTTPException(status_code=404, detail="Runbook not found")
 
-    return RunbookDetailResponse(
-        id=rb.id,
-        title=rb.title,
-        description=rb.description,
-        form_type=rb.form_type,
-        ticket_type=rb.ticket_type,
-        category=rb.category,
-        product_area=rb.product_area,
-        components=rb.components,
-        source_type=rb.source_type,
-        source_page_id=rb.source_page_id,
-        source_url=rb.source_url,
-        content_hash=rb.content_hash,
-        source_updated_at=rb.source_updated_at,
-        created_at=rb.created_at,
-        updated_at=rb.updated_at,
-        steps_count=len(rb.steps),
-        steps=[s for s in rb.steps]
-    )
+    return _detail(rb)
 
 
 @router.get("/search", response_model=RunbookListResponse)
@@ -113,24 +108,7 @@ def quick_search(
 
     response_items = []
     for rb in items:
-        response_items.append(RunbookResponse(
-            id=rb.id,
-            title=rb.title,
-            description=rb.description,
-            form_type=rb.form_type,
-            ticket_type=rb.ticket_type,
-            category=rb.category,
-            product_area=rb.product_area,
-            components=rb.components,
-            source_type=rb.source_type,
-            source_page_id=rb.source_page_id,
-            source_url=rb.source_url,
-            content_hash=rb.content_hash,
-            source_updated_at=rb.source_updated_at,
-            created_at=rb.created_at,
-            updated_at=rb.updated_at,
-            steps_count=len(rb.steps)
-        ))
+        response_items.append(_summary(rb))
 
     return RunbookListResponse(
         total=total,
@@ -168,7 +146,15 @@ def create_runbook(payload: RunbookCreate, db: Session = Depends(get_db)):
         components=payload.components,
         source_type="manual_entry",
         source_url=payload.source_url,
-        content_hash=content_hash
+        content_hash=content_hash,
+        objective=payload.objective,
+        prerequisites=payload.prerequisites,
+        verification_steps=payload.verification_steps,
+        safety_notes=payload.safety_notes,
+        rollback=payload.rollback,
+        optional_notes=payload.optional_notes,
+        related_runbooks=payload.related_runbooks,
+        source_reference=payload.source_reference
     )
     db.add(new_rb)
     db.flush()
@@ -181,32 +167,16 @@ def create_runbook(payload: RunbookCreate, db: Session = Depends(get_db)):
             command=s.command,
             instruction=s.instruction,
             warning=s.warning,
-            notes=s.notes
+            notes=s.notes,
+            expected_output=s.expected_output,
+            if_unexpected=s.if_unexpected
         )
         db.add(step)
 
     db.commit()
     db.refresh(new_rb)
 
-    return RunbookDetailResponse(
-        id=new_rb.id,
-        title=new_rb.title,
-        description=new_rb.description,
-        form_type=new_rb.form_type,
-        ticket_type=new_rb.ticket_type,
-        category=new_rb.category,
-        product_area=new_rb.product_area,
-        components=new_rb.components,
-        source_type=new_rb.source_type,
-        source_page_id=new_rb.source_page_id,
-        source_url=new_rb.source_url,
-        content_hash=new_rb.content_hash,
-        source_updated_at=new_rb.source_updated_at,
-        created_at=new_rb.created_at,
-        updated_at=new_rb.updated_at,
-        steps_count=len(new_rb.steps),
-        steps=[s for s in new_rb.steps]
-    )
+    return _detail(new_rb)
 
 
 @router.put("/runbooks/{runbook_id}", response_model=RunbookDetailResponse)
@@ -239,6 +209,28 @@ def update_runbook(
         rb.components = payload.components
     if payload.source_url is not None:
         rb.source_url = payload.source_url
+    if payload.objective is not None:
+        rb.objective = payload.objective
+    if payload.prerequisites is not None:
+        rb.prerequisites = payload.prerequisites
+    if payload.verification_steps is not None:
+        rb.verification_steps = payload.verification_steps
+    if payload.safety_notes is not None:
+        rb.safety_notes = payload.safety_notes
+    if payload.rollback is not None:
+        rb.rollback = payload.rollback
+    if payload.optional_notes is not None:
+        rb.optional_notes = payload.optional_notes
+    if payload.related_runbooks is not None:
+        rb.related_runbooks = payload.related_runbooks
+    if payload.source_reference is not None:
+        rb.source_reference = payload.source_reference
+
+    # Any edit means the reviewed text is no longer what was reviewed, so the approval is withdrawn until someone verifies it again.
+    if rb.is_verified:
+        rb.is_verified = False
+        rb.verified_by = None
+        rb.verified_at = None
 
     # If steps are provided, replace them with updated sequence
     if payload.steps is not None:
@@ -251,7 +243,9 @@ def update_runbook(
                 command=s.command,
                 instruction=s.instruction,
                 warning=s.warning,
-                notes=s.notes
+                notes=s.notes,
+                expected_output=s.expected_output,
+                if_unexpected=s.if_unexpected
             )
             db.add(step)
 
@@ -283,25 +277,31 @@ def update_runbook(
     db.commit()
     db.refresh(rb)
 
-    return RunbookDetailResponse(
-        id=rb.id,
-        title=rb.title,
-        description=rb.description,
-        form_type=rb.form_type,
-        ticket_type=rb.ticket_type,
-        category=rb.category,
-        product_area=rb.product_area,
-        components=rb.components,
-        source_type=rb.source_type,
-        source_page_id=rb.source_page_id,
-        source_url=rb.source_url,
-        content_hash=rb.content_hash,
-        source_updated_at=rb.source_updated_at,
-        created_at=rb.created_at,
-        updated_at=rb.updated_at,
-        steps_count=len(rb.steps),
-        steps=[s for s in rb.steps]
-    )
+    return _detail(rb)
+
+
+@router.patch("/runbooks/{runbook_id}/verification", response_model=RunbookDetailResponse)
+def set_verification(
+    runbook_id: str,
+    payload: VerificationUpdate,
+    db: Session = Depends(get_db),
+    _authorized: bool = Depends(require_reviewer_key),
+):
+    """Marks a runbook verified or not verified, recording who did it and when. Needs the reviewer key (X-Admin-Key header)."""
+    reviewer = payload.reviewer.strip()
+    if not reviewer:
+        raise HTTPException(status_code=400, detail="Reviewer name is required")
+    rb = db.query(Runbook).filter(Runbook.id == runbook_id).first()
+    if not rb:
+        raise HTTPException(status_code=404, detail="Runbook not found")
+
+    rb.is_verified = payload.verified
+    rb.verified_by = reviewer if payload.verified else None
+    rb.verified_at = datetime.now(timezone.utc) if payload.verified else None
+    rb.last_updated_by = reviewer
+    db.commit()
+    db.refresh(rb)
+    return _detail(rb)
 
 
 @router.delete("/runbooks/{runbook_id}")

@@ -7,6 +7,8 @@ export interface RunbookStep {
   instruction?: string | null;
   warning?: string | null;
   notes?: string | null;
+  expected_output?: string | null;
+  if_unexpected?: string | null;
   created_at: string;
 }
 
@@ -23,6 +25,18 @@ export interface Runbook {
   source_page_id?: string | null;
   source_url?: string | null;
   content_hash?: string | null;
+  objective?: string | null;
+  prerequisites?: string | null;
+  verification_steps?: string | null;
+  safety_notes?: string | null;
+  rollback?: string | null;
+  optional_notes?: string | null;
+  related_runbooks?: string | null;
+  source_reference?: string | null;
+  is_verified: boolean;
+  verified_by?: string | null;
+  verified_at?: string | null;
+  last_updated_by?: string | null;
   created_at: string;
   updated_at: string;
   steps_count: number;

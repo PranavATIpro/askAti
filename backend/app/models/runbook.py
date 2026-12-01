@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Text, Integer, DateTime, ForeignKey, Index
+from sqlalchemy import Column, String, Text, Integer, DateTime, ForeignKey, Index, Boolean, false
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -21,6 +21,22 @@ class Runbook(Base):
     source_url = Column(Text, nullable=True)
     source_updated_at = Column(DateTime(timezone=True), nullable=True)
     content_hash = Column(String(64), nullable=True, index=True)
+
+    # Standard documentation sections. Overview is `description`. List-like sections hold one item per line.
+    objective = Column(Text, nullable=True)
+    prerequisites = Column(Text, nullable=True)
+    verification_steps = Column(Text, nullable=True)
+    safety_notes = Column(Text, nullable=True)
+    rollback = Column(Text, nullable=True)
+    optional_notes = Column(Text, nullable=True)
+    related_runbooks = Column(Text, nullable=True)
+    source_reference = Column(Text, nullable=True)
+
+    # Review / approval. A runbook is only "verified" after a reviewer has ticked it; see PATCH /runbooks/{id}/verification.
+    is_verified = Column(Boolean, nullable=False, default=False, server_default=false())
+    verified_by = Column(String(120), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    last_updated_by = Column(String(120), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
@@ -47,6 +63,8 @@ class RunbookStep(Base):
     instruction = Column(Text, nullable=True)
     warning = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
+    expected_output = Column(Text, nullable=True)
+    if_unexpected = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     runbook = relationship("Runbook", back_populates="steps")

@@ -10,6 +10,8 @@ class RunbookStepBase(BaseModel):
     instruction: Optional[str] = None
     warning: Optional[str] = None
     notes: Optional[str] = None
+    expected_output: Optional[str] = None
+    if_unexpected: Optional[str] = None
 
 
 class RunbookStepCreate(RunbookStepBase):
@@ -35,6 +37,14 @@ class RunbookBase(BaseModel):
     source_type: str = "notion_csv"
     source_page_id: Optional[str] = None
     source_url: Optional[str] = None
+    objective: Optional[str] = None
+    prerequisites: Optional[str] = None
+    verification_steps: Optional[str] = None
+    safety_notes: Optional[str] = None
+    rollback: Optional[str] = None
+    optional_notes: Optional[str] = None
+    related_runbooks: Optional[str] = None
+    source_reference: Optional[str] = None
 
 
 class RunbookCreate(RunbookBase):
@@ -49,6 +59,8 @@ class RunbookStepUpdate(BaseModel):
     instruction: Optional[str] = None
     warning: Optional[str] = None
     notes: Optional[str] = None
+    expected_output: Optional[str] = None
+    if_unexpected: Optional[str] = None
 
 
 class RunbookUpdate(BaseModel):
@@ -60,6 +72,14 @@ class RunbookUpdate(BaseModel):
     product_area: Optional[str] = None
     components: Optional[str] = None
     source_url: Optional[str] = None
+    objective: Optional[str] = None
+    prerequisites: Optional[str] = None
+    verification_steps: Optional[str] = None
+    safety_notes: Optional[str] = None
+    rollback: Optional[str] = None
+    optional_notes: Optional[str] = None
+    related_runbooks: Optional[str] = None
+    source_reference: Optional[str] = None
     steps: Optional[List[RunbookStepUpdate]] = None
 
 
@@ -70,6 +90,10 @@ class RunbookResponse(RunbookBase):
     created_at: datetime
     updated_at: datetime
     steps_count: int = 0
+    is_verified: bool = False
+    verified_by: Optional[str] = None
+    verified_at: Optional[datetime] = None
+    last_updated_by: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -86,3 +110,9 @@ class RunbookListResponse(BaseModel):
     categories: List[str] = []
     product_areas: List[str] = []
     ticket_types: List[str] = []
+
+
+class VerificationUpdate(BaseModel):
+    """Tick or untick a runbook's review status. `reviewer` is recorded as who made the change."""
+    verified: bool
+    reviewer: str

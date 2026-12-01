@@ -436,6 +436,10 @@ class IngestionService:
                     existing.source_url = rb_data.get("source_url") or existing.source_url
                     existing.content_hash = new_hash
                     existing.updated_at = datetime.utcnow()
+                    # The text changed under the reviewer, so the approval no longer applies.
+                    existing.is_verified = False
+                    existing.verified_by = None
+                    existing.verified_at = None
 
                     # Replace steps cleanly
                     db.query(RunbookStep).filter(RunbookStep.runbook_id == existing.id).delete()

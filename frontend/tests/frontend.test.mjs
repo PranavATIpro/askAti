@@ -9,7 +9,7 @@ const DIST_DIR = path.join(FRONTEND_DIR, 'dist');
 test('Frontend Build Bundle Verification', () => {
   assert.ok(fs.existsSync(DIST_DIR), 'dist directory must exist after build');
   const indexHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8');
-  assert.ok(indexHtml.includes('ATI Motors - Robotics Runbook Assistant'), 'index.html must have correct brand title');
+  assert.ok(indexHtml.includes('<title>AskAti</title>'), 'index.html must have correct brand title');
   assert.ok(indexHtml.includes('<div id="root">'), 'index.html must contain root mount element');
 
   const assetsDir = path.join(DIST_DIR, 'assets');

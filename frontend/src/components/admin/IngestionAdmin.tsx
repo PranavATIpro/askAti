@@ -102,7 +102,7 @@ export const IngestionAdmin: React.FC = () => {
           <span className="text-xs font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold block">
             System Administration
           </span>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5 flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5 flex items-center gap-2">
             <Database className="w-5 h-5 text-sky-600" />
             <span>Notion Runbook Ingestion Pipeline</span>
           </h2>
@@ -114,23 +114,23 @@ export const IngestionAdmin: React.FC = () => {
       </div>
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
           <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {/* Upload & Ingestion Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-6">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Import Notion Database Export
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
@@ -166,7 +166,7 @@ export const IngestionAdmin: React.FC = () => {
         </div>
 
         {/* File Drop Area */}
-        <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-600 rounded-xl p-8 text-center transition-colors">
+        <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-600 rounded-lg p-8 text-center transition-colors">
           <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
           <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
             {file ? file.name : 'Select or drag & drop Notion export file'}
@@ -200,7 +200,7 @@ export const IngestionAdmin: React.FC = () => {
           <button
             onClick={handlePreview}
             disabled={(!file && !rawText.trim()) || previewLoading}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
           >
             {previewLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
             <span>Preview & Validate Import</span>
@@ -209,10 +209,10 @@ export const IngestionAdmin: React.FC = () => {
       </div>
 
       {/* Ingestion Jobs Audit Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Ingestion Job Audit History
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -228,7 +228,7 @@ export const IngestionAdmin: React.FC = () => {
           </button>
         </div>
 
-        <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden overflow-x-auto">
+        <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-medium">
               <tr>

@@ -56,8 +56,8 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div className="flex items-center gap-2.5">
@@ -65,7 +65,7 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
               <Database className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 leading-tight">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-tight">
                 Sync Notion Knowledge Base
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -91,22 +91,22 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
           )}
 
           {result ? (
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-3">
+            <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-3">
               <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 font-semibold text-sm">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                 <span>Knowledge Base Synchronized Successfully!</span>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
-                  <span className="block font-bold text-emerald-600">{result.records_created}</span>
+                  <span className="block font-semibold text-emerald-600">{result.records_created}</span>
                   <span className="text-[10px] text-slate-500">Created</span>
                 </div>
                 <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
-                  <span className="block font-bold text-sky-600">{result.records_updated}</span>
+                  <span className="block font-semibold text-sky-600">{result.records_updated}</span>
                   <span className="text-[10px] text-slate-500">Updated</span>
                 </div>
                 <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
-                  <span className="block font-bold text-slate-600 dark:text-slate-400">{result.records_skipped}</span>
+                  <span className="block font-semibold text-slate-600 dark:text-slate-400">{result.records_skipped}</span>
                   <span className="text-[10px] text-slate-500">Unchanged</span>
                 </div>
               </div>
@@ -116,7 +116,7 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-500 rounded-2xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer bg-slate-50/50 dark:bg-slate-950/30 transition-colors">
+              <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-500 rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer bg-slate-50/50 dark:bg-slate-950/30 transition-colors">
                 <UploadCloud className="w-8 h-8 text-slate-400" />
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {file ? file.name : 'Click to select exported Notion CSV'}
@@ -152,7 +152,7 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
             <button
               onClick={handleSync}
               disabled={!file || loading}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
               <span>Sync Now</span>

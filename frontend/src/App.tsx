@@ -5,7 +5,7 @@ import { RunbookBrowser } from './components/browser/RunbookBrowser';
 import { ZendeskSidebarWidget } from './components/zendesk/ZendeskSidebarWidget';
 import { RunbookDetailModal } from './components/browser/RunbookDetailModal';
 import { api } from './services/api';
-import { ChatMessage, Conversation, ChatSourceItem } from './types';
+import { ChatMessage, ChatSourceItem } from './types';
 
 export const App: React.FC = () => {
   // Check if embedded in Zendesk iframe or sidebar mode
@@ -17,7 +17,6 @@ export const App: React.FC = () => {
     return localStorage.getItem('ati_theme') === 'dark';
   });
 
-  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
@@ -55,11 +54,6 @@ export const App: React.FC = () => {
 
   // Load conversations and total runbooks count on mount
   const refreshMetadata = () => {
-    api
-      .getConversations()
-      .then((convs) => setConversations(convs))
-      .catch((err) => console.error('Failed to load conversations:', err));
-
     api
       .getRunbooks({ limit: 1 })
       .then((res) => setTotalRunbooks(res.total))
@@ -152,19 +146,6 @@ export const App: React.FC = () => {
     setActiveTab('chat');
   };
 
-  const handleDeleteConversation = async (id: string) => {
-    try {
-      await api.deleteConversation(id);
-      if (activeConversationId === id) {
-        setActiveConversationId(null);
-        setMessages([]);
-      }
-      refreshMetadata();
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const handleViewRunbookFromSource = (source: ChatSourceItem) => {
     setModalRunbookId(source.runbook_id);
   };
@@ -184,6 +165,7 @@ export const App: React.FC = () => {
           onClose={() => setModalRunbookId(null)}
           onAskAboutRunbook={handleAskAboutRunbook}
           onRunbookUpdated={refreshMetadata}
+          onOpenRunbook={setModalRunbookId}
         />
       </div>
     );
@@ -195,11 +177,7 @@ export const App: React.FC = () => {
       <Sidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        conversations={conversations}
-        activeConversationId={activeConversationId}
-        onSelectConversation={setActiveConversationId}
         onNewConversation={handleNewConversation}
-        onDeleteConversation={handleDeleteConversation}
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
         totalRunbooks={totalRunbooks}
@@ -207,7 +185,9 @@ export const App: React.FC = () => {
 
       {/* Main Workspace Pane */}
       <main className="flex-1 flex flex-col h-full overflow-hidden">
+        {/* keyed by tab, so switching sections replays a short fade-up instead of swapping instantly */}
         {activeTab === 'chat' && (
+          <div key="chat" className="flex-1 flex flex-col min-h-0 animate-fade-in">
           <ChatWorkspace
             messages={messages}
             loading={chatLoading}
@@ -215,10 +195,13 @@ export const App: React.FC = () => {
             onViewRunbook={handleViewRunbookFromSource}
             onNewChat={handleNewConversation}
           />
+          </div>
         )}
 
         {activeTab === 'browser' && (
-          <RunbookBrowser onAskAboutRunbook={handleAskAboutRunbook} />
+          <div key="browser" className="flex-1 flex flex-col min-h-0 animate-fade-in">
+            <RunbookBrowser onAskAboutRunbook={handleAskAboutRunbook} />
+          </div>
         )}
       </main>
 
@@ -228,6 +211,7 @@ export const App: React.FC = () => {
         onClose={() => setModalRunbookId(null)}
         onAskAboutRunbook={handleAskAboutRunbook}
         onRunbookUpdated={refreshMetadata}
+        onOpenRunbook={setModalRunbookId}
       />
     </div>
   );

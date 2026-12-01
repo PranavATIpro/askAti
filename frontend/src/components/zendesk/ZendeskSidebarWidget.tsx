@@ -148,7 +148,7 @@ export const ZendeskSidebarWidget: React.FC<ZendeskSidebarWidgetProps> = ({
           </div>
 
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Agent Ticket Simulation
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
@@ -166,7 +166,7 @@ export const ZendeskSidebarWidget: React.FC<ZendeskSidebarWidgetProps> = ({
                 <button
                   key={t.id}
                   onClick={() => setSelectedTicket(t)}
-                  className={`w-full text-left p-3 rounded-xl border text-xs transition-all cursor-pointer ${
+                  className={`w-full text-left p-3 rounded-lg border text-xs transition-all cursor-pointer ${
                     selectedTicket.id === t.id
                       ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 shadow-xs ring-1 ring-sky-500'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
@@ -195,7 +195,7 @@ export const ZendeskSidebarWidget: React.FC<ZendeskSidebarWidgetProps> = ({
           </div>
 
           {/* Production note */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-400 space-y-1.5 leading-relaxed">
+          <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-400 space-y-1.5 leading-relaxed">
             <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-sky-500" /> Zendesk Apps Framework (ZAF) Ready
             </span>
@@ -211,12 +211,12 @@ export const ZendeskSidebarWidget: React.FC<ZendeskSidebarWidgetProps> = ({
         {/* Sidebar Header */}
         <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-xs">
+            <div className="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center font-semibold text-xs">
               <Bot className="w-3.5 h-3.5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 leading-none">
-                <span>ATI Runbook Assistant</span>
+              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 leading-none">
+                <span>AskAti</span>
                 <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                   Ticket #{selectedTicket.id}
                 </span>
@@ -258,7 +258,7 @@ export const ZendeskSidebarWidget: React.FC<ZendeskSidebarWidgetProps> = ({
         {/* Content Scroll View */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Quick ticket context banner */}
-          <div className="p-3 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2.5">
+          <div className="p-3 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <div className="leading-snug">
               <span className="font-semibold block">Auto-Diagnosed for Ticket #{selectedTicket.id}:</span>
@@ -296,13 +296,13 @@ export const ZendeskSidebarWidget: React.FC<ZendeskSidebarWidgetProps> = ({
               value={customQuery}
               onChange={(e) => setCustomQuery(e.target.value)}
               placeholder="Ask custom question for this ticket..."
-              className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+              className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
               disabled={loading}
             />
             <button
               type="submit"
               disabled={!customQuery.trim() || loading}
-              className="p-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white cursor-pointer"
+              className="p-2 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

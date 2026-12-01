@@ -1,11 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X,
-  ExternalLink,
   Bot,
   AlertTriangle,
-  Info,
-  Terminal,
   Edit3,
   Trash2,
   Save,
@@ -15,24 +12,36 @@ import {
   Loader2,
   CheckCircle2,
   ShieldAlert,
+  ShieldCheck,
+  LogOut,
 } from 'lucide-react';
 import { Runbook, RunbookStep } from '../../types';
 import { api } from '../../services/api';
-import { CommandBlock } from '../chat/CommandBlock';
+import { getReviewer, clearReviewer, ReviewerSession } from '../../services/reviewer';
 import { DeleteConfirmModal } from '../common/DeleteConfirmModal';
+import { VerificationBadge } from './VerificationBadge';
+import { ReviewerSignInModal } from './ReviewerSignInModal';
+import { RunbookView } from './RunbookView';
+import { cn } from '../../lib/utils';
 
 interface RunbookDetailModalProps {
   runbookId: string | null;
   onClose: () => void;
   onAskAboutRunbook?: (title: string) => void;
   onRunbookUpdated?: () => void;
+  /** Opens another runbook (used by "Related runbooks"). */
+  onOpenRunbook?: (id: string) => void;
 }
+
+const EXIT_MS = 160;
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
   runbookId,
   onClose,
   onAskAboutRunbook,
   onRunbookUpdated,
+  onOpenRunbook,
 }) => {
   const [runbook, setRunbook] = useState<Runbook | null>(null);
   const [loading, setLoading] = useState(false);
@@ -45,6 +54,18 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Dialog behaviour
+  const [closing, setClosing] = useState(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const pressedOnOverlay = useRef(false);
+
+  // Verification
+  const [reviewer, setReviewer] = useState<ReviewerSession | null>(() => getReviewer());
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [pendingVerify, setPendingVerify] = useState<boolean | null>(null);
+  const [verifying, setVerifying] = useState(false);
 
   const fetchDetail = () => {
     if (!runbookId) return;
@@ -64,8 +85,69 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
     setIsEditing(false);
     setShowDeleteConfirm(false);
     setSaveSuccess(false);
+    setClosing(false);
+    setRunbook(null);
     fetchDetail();
   }, [runbookId]);
+
+  // Closing plays a short exit animation first. Editing blocks dismissal (outside click / Escape) so a stray click cannot throw away a draft.
+  const requestClose = useCallback(() => {
+    if (isEditing || closing) return;
+    setClosing(true);
+    window.setTimeout(onClose, EXIT_MS);
+  }, [isEditing, closing, onClose]);
+
+  const nestedOpen = showDeleteConfirm || showSignIn;
+
+  // Escape closes the dialog (a nested dialog handles its own Escape first).
+  useEffect(() => {
+    if (!runbookId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !nestedOpen) {
+        e.preventDefault();
+        requestClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [runbookId, nestedOpen, requestClose]);
+
+  // While open: the page behind does not scroll, focus moves into the dialog, and goes back to what opened it afterwards.
+  useEffect(() => {
+    if (!runbookId) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    const prevOverflow = document.body.style.overflow;
+    const prevPadding = document.body.style.paddingRight;
+    document.body.style.overflow = 'hidden';
+    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+    dialogRef.current?.focus();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPadding;
+      opener?.focus?.();
+    };
+  }, [runbookId]);
+
+  // Keep Tab inside the dialog.
+  const onOverlayKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || nestedOpen || !dialogRef.current) return;
+    const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+    if (items.length === 0) {
+      e.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === dialogRef.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   if (!runbookId) return null;
 
@@ -111,6 +193,8 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
       instruction: '',
       warning: '',
       notes: '',
+      expected_output: '',
+      if_unexpected: '',
       created_at: new Date().toISOString(),
     };
     setDraft({ ...draft, steps: [...currentSteps, newStep] });
@@ -156,6 +240,14 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
         form_type: draft.form_type || undefined,
         ticket_type: draft.ticket_type || undefined,
         source_url: draft.source_url || undefined,
+        // Sections are sent as they are (an emptied box clears the section).
+        objective: draft.objective ?? undefined,
+        prerequisites: draft.prerequisites ?? undefined,
+        verification_steps: draft.verification_steps ?? undefined,
+        safety_notes: draft.safety_notes ?? undefined,
+        rollback: draft.rollback ?? undefined,
+        optional_notes: draft.optional_notes ?? undefined,
+        related_runbooks: draft.related_runbooks ?? undefined,
         steps: (draft.steps || []).map((s, idx) => ({
           step_number: idx + 1,
           step_title: s.step_title || undefined,
@@ -163,6 +255,8 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
           instruction: s.instruction || undefined,
           warning: s.warning || undefined,
           notes: s.notes || undefined,
+          expected_output: s.expected_output || undefined,
+          if_unexpected: s.if_unexpected || undefined,
         })),
       });
 
@@ -198,40 +292,176 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
     }
   };
 
+  const applyVerification = async (verified: boolean, session: ReviewerSession) => {
+    if (!runbook) return;
+    setVerifying(true);
+    setError(null);
+    try {
+      const updated = await api.setVerification(runbook.id, verified, session.name, session.key);
+      setRunbook(updated);
+      setDraft(updated);
+      onRunbookUpdated?.();
+    } catch (err: any) {
+      if (err.status === 403) {
+        // The key was refused (changed, or never valid): sign out and ask again.
+        clearReviewer();
+        setReviewer(null);
+        setPendingVerify(verified);
+        setShowSignIn(true);
+        setError('Your reviewer sign-in is no longer valid. Please sign in again.');
+      } else {
+        setError(err.message || 'Failed to update verification');
+      }
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const toggleVerified = () => {
+    if (!runbook) return;
+    const next = !runbook.is_verified;
+    if (reviewer) applyVerification(next, reviewer);
+    else {
+      setPendingVerify(next);
+      setShowSignIn(true);
+    }
+  };
+
+  const handleOpenRelated = async (title: string) => {
+    try {
+      const res = await api.getRunbooks({ q: title, limit: 10 });
+      const hit = res.items.find((r) => r.title.trim().toLowerCase() === title.trim().toLowerCase());
+      if (hit && onOpenRunbook) onOpenRunbook(hit.id);
+      else setError(`The related runbook “${title}” could not be found.`);
+    } catch {
+      setError('Could not open the related runbook.');
+    }
+  };
+
+  const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+
+  const verificationPanel = runbook && (
+    <section
+      aria-label="Verification status"
+      className={cn(
+        'rounded-lg border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+        runbook.is_verified ? 'border-success-border bg-success-subtle' : 'border-line bg-surface-subtle'
+      )}
+    >
+      <div className="space-y-1 min-w-0">
+        <VerificationBadge verified={runbook.is_verified} />
+        <p className="text-xs text-ink-muted">
+          {runbook.is_verified
+            ? `Reviewed and verified by ${runbook.verified_by || 'a reviewer'}${runbook.verified_at ? ` on ${fmtDate(runbook.verified_at)}` : ''}.`
+            : 'Nobody has reviewed this runbook yet. Treat it with care and confirm commands before running them.'}
+        </p>
+      </div>
+      <div className="flex items-center gap-3 shrink-0">
+        {reviewer ? (
+          <>
+            <label className={cn('inline-flex items-center gap-2 text-sm font-medium text-ink select-none', verifying ? 'opacity-60' : 'cursor-pointer')}>
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--color-brand)] cursor-pointer"
+                checked={runbook.is_verified}
+                disabled={verifying}
+                onChange={toggleVerified}
+              />
+              Mark as verified
+              {verifying && <Loader2 className="w-3.5 h-3.5 animate-spin text-ink-subtle" />}
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                clearReviewer();
+                setReviewer(null);
+              }}
+              title={`Signed in as ${reviewer.name}. Click to sign out.`}
+              className="inline-flex items-center gap-1 text-xs text-ink-subtle hover:text-ink cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign out
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setPendingVerify(null);
+              setShowSignIn(true);
+            }}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-line bg-surface text-sm font-medium text-ink-muted hover:border-line-strong hover:text-ink cursor-pointer"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Reviewer sign-in
+          </button>
+        )}
+      </div>
+    </section>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div
+      ref={overlayRef}
+      onKeyDown={onOverlayKeyDown}
+      onMouseDown={(e) => {
+        pressedOnOverlay.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        // Only a press AND release on the dimmed backdrop itself closes it: clicks inside the dialog, or a text selection that ends
+        // outside it, do not.
+        if (e.target === e.currentTarget && pressedOnOverlay.current) requestClose();
+        pressedOnOverlay.current = false;
+      }}
+      className={cn(
+        'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-scrim backdrop-blur-xs',
+        closing ? 'animate-fade-out' : 'animate-fade-in'
+      )}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="runbook-dialog-title"
+        tabIndex={-1}
+        className={cn(
+          'bg-surface border border-line rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-modal overflow-hidden outline-none',
+          closing ? 'animate-scale-out' : 'animate-scale-in'
+        )}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold block">
+        <div className="flex items-start justify-between gap-3 px-5 sm:px-6 py-4 border-b border-line bg-surface-subtle">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-2xs font-mono uppercase tracking-wider text-brand-ink font-semibold">
                 {isEditing ? 'Editing Runbook' : 'Official ATI Operations Runbook'}
               </span>
               {isEditing && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-warning-subtle text-warning-ink border border-warning-border">
                   Unsaved Draft
                 </span>
               )}
+              {!isEditing && runbook && <VerificationBadge verified={runbook.is_verified} compact />}
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+            <h2 id="runbook-dialog-title" className="text-xl font-semibold text-ink mt-1 leading-snug break-words">
               {isEditing ? draft?.title || 'Edit Runbook' : runbook?.title || 'Loading runbook...'}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {!isEditing && runbook && (
               <button
                 onClick={handleStartEdit}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink text-sm font-medium cursor-pointer"
                 title="Edit runbook and steps manually"
               >
-                <Edit3 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                <Edit3 className="w-3.5 h-3.5 text-brand-ink" />
                 <span>Edit Procedure</span>
               </button>
             )}
             <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              onClick={requestClose}
+              aria-label="Close"
+              className="p-1.5 rounded-md text-ink-subtle hover:text-ink hover:bg-surface-hover cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -239,24 +469,24 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-6">
           {saveSuccess && (
-            <div className="p-3 rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Runbook procedure and steps updated successfully in database!</span>
+            <div className="p-3 rounded-lg bg-success-subtle border border-success-border text-success-ink text-sm flex items-center gap-2 animate-fade-in">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Runbook updated.{runbook && !runbook.is_verified ? ' Its verification was cleared; a reviewer needs to verify it again.' : ''}</span>
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 text-xs flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
+            <div role="alert" className="p-3 rounded-lg bg-danger-subtle border border-danger-border text-danger-ink text-sm flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {loading && (
-            <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-              <Loader2 className="w-5 h-5 animate-spin text-sky-500" />
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-sm text-ink-subtle">
+              <Loader2 className="w-5 h-5 animate-spin text-brand" />
               <span>Loading procedure steps from database...</span>
             </div>
           )}
@@ -265,10 +495,10 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
           {isEditing && draft && (
             <div className="space-y-6 animate-in fade-in duration-100">
               {/* Draft Notice */}
-              <div className="p-3 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30 text-xs text-sky-900 dark:text-sky-200 flex items-center gap-2">
+              <div className="p-3 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30 text-xs text-sky-900 dark:text-sky-200 flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-sky-600 shrink-0" />
                 <span>
-                  <strong>Manual Edit Mode:</strong> Modify instructions, commands, warnings, or add/delete steps. Changes will NOT take effect until you click <strong>Save Changes</strong> below.
+                  <strong>Manual Edit Mode:</strong> Modify instructions, commands, warnings, or add/delete steps. Changes will NOT take effect until you click <strong>Save Changes</strong> below. Saving changes to a verified runbook clears its verification until a reviewer verifies it again.
                 </span>
               </div>
 
@@ -341,6 +571,76 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                     />
                   </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Objective</label>
+                    <textarea
+                      rows={3}
+                      value={draft.objective || ''}
+                      onChange={(e) => handleDraftChange('objective', e.target.value)}
+                      placeholder="What a successful run achieves"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Prerequisites</label>
+                    <textarea
+                      rows={3}
+                      value={draft.prerequisites || ''}
+                      onChange={(e) => handleDraftChange('prerequisites', e.target.value)}
+                      placeholder="One per line: permissions, tools, access"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Verification</label>
+                    <textarea
+                      rows={3}
+                      value={draft.verification_steps || ''}
+                      onChange={(e) => handleDraftChange('verification_steps', e.target.value)}
+                      placeholder="One per line: how to confirm it worked"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Safety and precautions</label>
+                    <textarea
+                      rows={3}
+                      value={draft.safety_notes || ''}
+                      onChange={(e) => handleDraftChange('safety_notes', e.target.value)}
+                      placeholder="One per line"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Rollback / recovery</label>
+                    <textarea
+                      rows={3}
+                      value={draft.rollback || ''}
+                      onChange={(e) => handleDraftChange('rollback', e.target.value)}
+                      placeholder="Only if a safe rollback is known"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Notes</label>
+                    <textarea
+                      rows={3}
+                      value={draft.optional_notes || ''}
+                      onChange={(e) => handleDraftChange('optional_notes', e.target.value)}
+                      placeholder="One per line"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block font-medium text-ink-muted mb-1">Related runbooks</label>
+                    <textarea
+                      rows={3}
+                      value={draft.related_runbooks || ''}
+                      onChange={(e) => handleDraftChange('related_runbooks', e.target.value)}
+                      placeholder="One exact runbook title per line"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -365,11 +665,11 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                     draft.steps.map((step, idx) => (
                       <div
                         key={step.id || idx}
-                        className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-3"
+                        className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-3"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-full bg-sky-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            <span className="w-6 h-6 rounded-full bg-sky-600 text-white font-semibold text-xs flex items-center justify-center shrink-0">
                               {step.step_number}
                             </span>
                             <input
@@ -439,6 +739,27 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <div>
+                              <label className="block text-[11px] font-medium text-success-ink mb-0.5">Expected result (optional)</label>
+                              <input
+                                type="text"
+                                value={step.expected_output || ''}
+                                onChange={(e) => handleStepChange(idx, 'expected_output', e.target.value)}
+                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-0.5">If not as expected (optional)</label>
+                              <input
+                                type="text"
+                                value={step.if_unexpected || ''}
+                                onChange={(e) => handleStepChange(idx, 'if_unexpected', e.target.value)}
+                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <div>
                               <label className="block text-[11px] font-medium text-amber-700 dark:text-amber-400 mb-0.5">
                                 ⚠️ Safety Warning (optional)
                               </label>
@@ -475,134 +796,25 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
           )}
 
           {/* VIEW MODE */}
-          {!isEditing && runbook && (
+          {!isEditing && runbook && !loading && (
             <>
-              {/* Metadata Badges */}
-              <div className="flex flex-wrap gap-2 text-xs">
-                {runbook.product_area && (
-                  <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                    Area: {runbook.product_area}
-                  </span>
-                )}
-                {runbook.category && (
-                  <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                    Category: {runbook.category}
-                  </span>
-                )}
-                {runbook.ticket_type && (
-                  <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                    Type: {runbook.ticket_type}
-                  </span>
-                )}
-                {runbook.components && (
-                  <span className="px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300 font-medium border border-sky-200 dark:border-sky-800">
-                    Component: {runbook.components}
-                  </span>
-                )}
-                {runbook.source_url && (
-                  <a
-                    href={runbook.source_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium"
-                  >
-                    <span>Notion Source</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-
-              {runbook.description && (
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {runbook.description}
-                </div>
-              )}
-
-              {/* Steps List */}
-              <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Ordered Troubleshooting Steps ({runbook.steps?.length || 0})
-                </h4>
-
-                {runbook.steps && runbook.steps.length > 0 ? (
-                  runbook.steps.map((step) => (
-                    <div
-                      key={step.id}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-3"
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 font-bold text-xs shrink-0 mt-0.5">
-                          {step.step_number}
-                        </span>
-                        <div className="flex-1">
-                          <h5 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {step.step_title || `Step ${step.step_number}`}
-                          </h5>
-                          {step.instruction && (
-                            <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line mt-1 leading-relaxed">
-                              {step.instruction}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {step.command && (
-                        <div className="pl-10">
-                          <CommandBlock command={step.command} />
-                        </div>
-                      )}
-
-                      {step.warning && (
-                        <div className="pl-10">
-                          <div className="flex items-start gap-2 p-2.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
-                            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-semibold uppercase tracking-wider text-[10px] block">
-                                Safety Warning
-                              </span>
-                              <p className="mt-0.5 leading-relaxed">{step.warning}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {step.notes && (
-                        <div className="pl-10">
-                          <div className="flex items-start gap-2 p-2.5 rounded-md bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs">
-                            <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-semibold uppercase tracking-wider text-[10px] block">
-                                Operational Notes
-                              </span>
-                              <p className="mt-0.5 leading-relaxed">{step.notes}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-slate-500 italic">No detailed steps documented for this runbook.</p>
-                )}
-              </div>
-
-              {/* Audit info */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
-                <span>Source Hash: {runbook.content_hash?.slice(0, 16)}...</span>
-                <span>Last Updated: {new Date(runbook.updated_at).toLocaleDateString()}</span>
+              <RunbookView runbook={runbook} verificationPanel={verificationPanel} onOpenRelated={handleOpenRelated} />
+              <div className="pt-3 border-t border-line text-xs text-ink-subtle flex flex-wrap items-center justify-between gap-2">
+                <span>{runbook.last_updated_by ? `Last updated by ${runbook.last_updated_by}` : 'Last updated'}</span>
+                <span>{fmtDate(runbook.updated_at)}</span>
               </div>
             </>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 border-t border-line bg-surface-subtle">
           {isEditing ? (
             <>
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
               >
                 Cancel (Discard Changes)
               </button>
@@ -610,7 +822,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={handleSaveChanges}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 h-9 px-5 rounded-md bg-brand text-brand-fg hover:bg-brand-hover disabled:opacity-50 text-sm font-medium cursor-pointer"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>Save Changes</span>
@@ -620,16 +832,17 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
             <>
               <div className="flex items-center gap-3">
                 <button
-                  onClick={onClose}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
+                  onClick={requestClose}
+                  className="px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
                 >
                   Close
                 </button>
                 {!showDeleteConfirm && runbook && (
                   <button
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="p-1.5 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-ink-subtle hover:text-danger hover:bg-danger-subtle cursor-pointer"
                     title="Delete Runbook"
+                    aria-label="Delete runbook"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -641,9 +854,9 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                     onAskAboutRunbook(runbook.title);
                     onClose();
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-brand text-brand-fg hover:bg-brand-hover text-sm font-medium cursor-pointer"
                 >
-                  <Bot className="w-3.5 h-3.5" />
+                  <Bot className="w-4 h-4" />
                   <span>Ask Assistant About This</span>
                 </button>
               )}
@@ -660,6 +873,22 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
         loading={deleting}
         onConfirm={handleDeleteRunbook}
         onClose={() => setShowDeleteConfirm(false)}
+      />
+
+      <ReviewerSignInModal
+        isOpen={showSignIn}
+        onClose={() => {
+          setShowSignIn(false);
+          setPendingVerify(null);
+        }}
+        onSignedIn={(session) => {
+          setReviewer(session);
+          setShowSignIn(false);
+          setError(null);
+          // If a tick triggered the sign-in, carry it out now.
+          if (pendingVerify !== null) applyVerification(pendingVerify, session);
+          setPendingVerify(null);
+        }}
       />
     </div>
   );

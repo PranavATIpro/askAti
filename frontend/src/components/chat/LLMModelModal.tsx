@@ -61,8 +61,8 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div className="flex items-center gap-2.5">
@@ -70,11 +70,11 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 leading-tight">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-tight">
                 RAG LLM Engine Settings
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Configure the free AI model powering the Robotics Runbook Assistant
+                Configure the free AI model powering AskAti
               </p>
             </div>
           </div>
@@ -89,7 +89,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {savedSuccess && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>Model settings updated successfully! Active for all new queries.</span>
             </div>
@@ -98,7 +98,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
           {/* Option 1: Google Gemini (Recommended Free) */}
           <div
             onClick={() => setSelectedProvider('gemini')}
-            className={`p-4 rounded-xl border text-xs cursor-pointer transition-all ${
+            className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'gemini'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
                 : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
@@ -107,7 +107,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
                   Google Gemini 1.5 / 2.0 Flash
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
@@ -169,7 +169,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
           {/* Option 2: Local Grounded Engine (Free / Built-in / Zero-Config) */}
           <div
             onClick={() => setSelectedProvider('local_grounded')}
-            className={`p-4 rounded-xl border text-xs cursor-pointer transition-all ${
+            className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'local_grounded'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
                 : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
@@ -178,7 +178,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
                   Local Grounded Engine
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
@@ -201,7 +201,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
           {/* Option 3: Groq Cloud (Free Tier) */}
           <div
             onClick={() => setSelectedProvider('groq')}
-            className={`p-4 rounded-xl border text-xs cursor-pointer transition-all ${
+            className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'groq'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
                 : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
@@ -210,7 +210,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Zap className="w-4 h-4 text-amber-500" />
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
                   Groq Cloud (Llama 3.3 70B)
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
@@ -258,7 +258,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
           {/* Option 4: Ollama (Offline / Private) */}
           <div
             onClick={() => setSelectedProvider('ollama')}
-            className={`p-4 rounded-xl border text-xs cursor-pointer transition-all ${
+            className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'ollama'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
                 : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
@@ -267,7 +267,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-purple-500" />
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
                   Ollama (Offline / Private)
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
@@ -329,7 +329,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
           <button
             onClick={handleSave}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             <span>Save & Apply RAG Model</span>

@@ -18,8 +18,8 @@ export const MessageItem: React.FC<MessageItemProps> = ({
 
   if (isUser) {
     return (
-      <div className="flex items-start justify-end gap-2.5 my-3">
-        <div className="max-w-2xl bg-sky-600 text-white px-4 py-2.5 rounded-2xl rounded-tr-sm shadow-sm text-sm">
+      <div className="flex items-start justify-end gap-2.5 my-3 animate-slide-up">
+        <div className="max-w-2xl bg-sky-600 text-white px-4 py-2.5 rounded-xl rounded-tr-sm shadow-sm text-sm">
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
         <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
@@ -30,17 +30,17 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   }
 
   return (
-    <div className="flex items-start gap-3 my-4">
+    <div className="flex items-start gap-3 my-4 animate-slide-up">
       <div className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-950 border border-sky-300 dark:border-sky-800 flex items-center justify-center shrink-0 text-sky-600 dark:text-sky-400 mt-1 shadow-xs">
         <Bot className="w-4 h-4" />
       </div>
 
-      <div className="flex-1 max-w-3xl space-y-3 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 shadow-xs">
+      <div className="flex-1 max-w-3xl space-y-3 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-4 shadow-xs">
         {/* Assistant Header */}
         <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>ATI Operations Runbook Assistant</span>
+            <span>AskAti</span>
             <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
               Grounded
             </span>

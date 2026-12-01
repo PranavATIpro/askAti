@@ -1,16 +1,32 @@
 import React from 'react';
 import { BookOpen, Layers, ArrowRight, ExternalLink } from 'lucide-react';
 import { Runbook } from '../../types';
+import { VerificationBadge } from './VerificationBadge';
 
 interface RunbookCardProps {
   runbook: Runbook;
   onSelect: (runbook: Runbook) => void;
   onAskRunbook?: (title: string) => void;
+  /** position in the grid, used only to stagger the entrance */
+  index?: number;
 }
 
-export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onAskRunbook }) => {
+export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onAskRunbook, index = 0 }) => {
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-white dark:bg-slate-900/80 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-xs transition-all flex flex-col justify-between">
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Open runbook: ${runbook.title}`}
+      style={{ animationDelay: `${Math.min(index, 9) * 35}ms` }}
+      onClick={() => onSelect(runbook)}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onSelect(runbook);
+        }
+      }}
+      className="group border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900/80 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] animate-slide-up active:translate-y-0 active:shadow-raised flex flex-col justify-between cursor-pointer"
+    >
       <div>
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -21,9 +37,12 @@ export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onA
               {runbook.ticket_type || 'Procedure'}
             </span>
           </div>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-            {runbook.steps_count} {runbook.steps_count === 1 ? 'step' : 'steps'}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <VerificationBadge verified={runbook.is_verified} compact />
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              {runbook.steps_count} {runbook.steps_count === 1 ? 'step' : 'steps'}
+            </span>
+          </div>
         </div>
 
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mt-2.5 leading-snug">
@@ -56,17 +75,17 @@ export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onA
       </div>
 
       <div className="pt-3 mt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
-        <button
-          onClick={() => onSelect(runbook)}
-          className="text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 font-medium inline-flex items-center gap-1 cursor-pointer"
-        >
+        <span className="text-sky-600 dark:text-sky-400 group-hover:text-sky-700 dark:group-hover:text-sky-300 font-medium inline-flex items-center gap-1">
           <span>View Procedures</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+        </span>
 
         {onAskRunbook && (
           <button
-            onClick={() => onAskRunbook(runbook.title)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAskRunbook(runbook.title);
+            }}
             className="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer"
           >
             Ask Assistant

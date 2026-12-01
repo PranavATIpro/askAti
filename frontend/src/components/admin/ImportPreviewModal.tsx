@@ -20,15 +20,15 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
   const { summary, sample_rows, runbook_titles } = preview;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold block">
               Validation & Ingestion Preview
             </span>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               Runbook Import Pre-Flight Report
             </h2>
           </div>
@@ -44,30 +44,30 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Summary Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
+            <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
               <span className="text-xs text-slate-500 block">Total Rows</span>
-              <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1 block">
+              <span className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-1 block">
                 {summary.total_rows_parsed}
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30">
+            <div className="p-3.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30">
               <span className="text-xs text-emerald-700 dark:text-emerald-300 block">Valid Steps</span>
-              <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
+              <span className="text-xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1 block">
                 {summary.valid_rows}
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30">
+            <div className="p-3.5 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30">
               <span className="text-xs text-amber-700 dark:text-amber-300 block">Skipped / Template Rows</span>
-              <span className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1 block">
+              <span className="text-xl font-semibold text-amber-600 dark:text-amber-400 mt-1 block">
                 {summary.skipped_rows}
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/30">
+            <div className="p-3.5 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/30">
               <span className="text-xs text-sky-700 dark:text-sky-300 block">Runbooks Grouped</span>
-              <span className="text-xl font-bold text-sky-600 dark:text-sky-400 mt-1 block">
+              <span className="text-xl font-semibold text-sky-600 dark:text-sky-400 mt-1 block">
                 {summary.runbooks_identified}
               </span>
             </div>
@@ -75,7 +75,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
 
           {/* Validation warnings if any */}
           {summary.validation_issues.length > 0 && (
-            <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
+            <div className="p-3.5 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
               <div className="flex items-center gap-1.5 font-semibold">
                 <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Validation Warnings Detected</span>
@@ -110,7 +110,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
               Parsed Row Sample ({sample_rows.length} rows previewed)
             </h4>
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden overflow-x-auto">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-medium">
                   <tr>
@@ -175,7 +175,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
           <button
             onClick={onCommit}
             disabled={loading || summary.valid_rows === 0}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
             <span>Commit Idempotent Import</span>

@@ -22,10 +22,12 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
   // Modals state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const fetchRunbooks = () => {
-    setLoading(true);
+  // `quiet` refreshes the list in place (no spinner, cards stay mounted), used after a verification change or an edit.
+  const load = (quiet: boolean) => {
+    if (!quiet) setLoading(true);
     api
       .getRunbooks({
+        limit: 100,
         q: search || undefined,
         product_area: selectedProductArea !== 'All' ? selectedProductArea : undefined,
         category: selectedCategory !== 'All' ? selectedCategory : undefined,
@@ -35,6 +37,8 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   };
+  const fetchRunbooks = () => load(false);
+  const refreshQuietly = () => load(true);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -49,7 +53,7 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
       <div className="p-4 md:p-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-sky-600" />
               <span>Operational Runbook Knowledge Base</span>
             </h2>
@@ -61,7 +65,7 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               title="Add a new runbook manually"
             >
               <Plus className="w-4 h-4" />
@@ -147,9 +151,10 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
           </div>
         ) : data && data.items.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {data.items.map((rb) => (
+            {data.items.map((rb, i) => (
               <RunbookCard
                 key={rb.id}
+                index={i}
                 runbook={rb}
                 onSelect={(selected) => setActiveRunbookId(selected.id)}
                 onAskRunbook={onAskAboutRunbook}
@@ -178,7 +183,8 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
         runbookId={activeRunbookId}
         onClose={() => setActiveRunbookId(null)}
         onAskAboutRunbook={onAskAboutRunbook}
-        onRunbookUpdated={fetchRunbooks}
+        onRunbookUpdated={refreshQuietly}
+        onOpenRunbook={setActiveRunbookId}
       />
 
       {/* Create New Runbook Modal */}

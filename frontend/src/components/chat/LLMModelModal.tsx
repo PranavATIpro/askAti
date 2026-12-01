@@ -61,8 +61,8 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div className="flex items-center gap-2.5">
@@ -70,7 +70,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+              <h3 className="text-base font-semibold text-ink dark:text-slate-100 leading-tight">
                 RAG LLM Engine Settings
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -87,7 +87,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 scroll-area p-6 space-y-4">
           {savedSuccess && (
             <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -101,13 +101,13 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'gemini'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-scrim hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-ink dark:text-slate-100">
                   Google Gemini 1.5 / 2.0 Flash
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
@@ -147,7 +147,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
                     value={geminiKey}
                     onChange={(e) => setGeminiKey(e.target.value)}
                     placeholder="AIzaSy... (leave blank to keep current server key)"
-                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-mono"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
                   <select
                     value={geminiModel}
                     onChange={(e) => setGeminiModel(e.target.value)}
-                    className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                   >
                     <option value="gemini-1.5-flash">gemini-1.5-flash (Fastest & Free)</option>
                     <option value="gemini-2.0-flash">gemini-2.0-flash (Newest Experimental)</option>
@@ -172,13 +172,13 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'local_grounded'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-scrim hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-ink dark:text-slate-100">
                   Local Grounded Engine
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
@@ -204,13 +204,13 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'groq'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-scrim hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Zap className="w-4 h-4 text-amber-500" />
-                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-ink dark:text-slate-100">
                   Groq Cloud (Llama 3.3 70B)
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
@@ -249,7 +249,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
                   value={groqKey}
                   onChange={(e) => setGroqKey(e.target.value)}
                   placeholder="gsk_... (leave blank to keep current server key)"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-mono"
                 />
               </div>
             )}
@@ -261,13 +261,13 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
             className={`p-4 rounded-lg border text-xs cursor-pointer transition-all ${
               selectedProvider === 'ollama'
                 ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30 ring-1 ring-sky-500'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/60 hover:border-slate-300'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-scrim hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-purple-500" />
-                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-sm text-ink dark:text-slate-100">
                   Ollama (Offline / Private)
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
@@ -297,7 +297,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
                       type="text"
                       value={ollamaUrl}
                       onChange={(e) => setOllamaUrl(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-mono"
                     />
                   </div>
                   <div>
@@ -309,7 +309,7 @@ export const LLMModelModal: React.FC<LLMModelModalProps> = ({ isOpen, onClose, o
                       value={ollamaModel}
                       onChange={(e) => setOllamaModel(e.target.value)}
                       placeholder="llama3.2"
-                      className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                      className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-mono"
                     />
                   </div>
                 </div>

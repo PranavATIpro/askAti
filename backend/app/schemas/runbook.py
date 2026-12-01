@@ -113,6 +113,6 @@ class RunbookListResponse(BaseModel):
 
 
 class VerificationUpdate(BaseModel):
-    """Tick or untick a runbook's review status. `reviewer` is recorded as who made the change."""
+    """Tick or untick a runbook's verification. `reviewer` is optional and only recorded, never required."""
     verified: bool
-    reviewer: str
+    reviewer: Optional[str] = None

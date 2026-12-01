@@ -9,13 +9,13 @@ interface StepCardProps {
 
 export const StepCard: React.FC<StepCardProps> = ({ step }) => {
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 bg-white dark:bg-slate-900/60 shadow-sm space-y-2.5 transition-colors">
+    <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 bg-surface dark:bg-scrim shadow-sm space-y-2.5 transition-colors">
       <div className="flex items-start gap-2.5">
         <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 font-semibold text-xs shrink-0 mt-0.5">
           {step.step_number}
         </span>
         <div className="flex-1">
-          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+          <h4 className="text-sm font-semibold text-ink dark:text-slate-100 leading-snug">
             {step.step_title || `Step ${step.step_number}`}
           </h4>
           {step.instruction && (

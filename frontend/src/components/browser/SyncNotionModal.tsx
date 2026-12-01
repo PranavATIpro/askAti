@@ -56,8 +56,8 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div className="flex items-center gap-2.5">
@@ -65,7 +65,7 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
               <Database className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+              <h3 className="text-base font-semibold text-ink dark:text-slate-100 leading-tight">
                 Sync Notion Knowledge Base
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -97,15 +97,15 @@ export const SyncNotionModal: React.FC<SyncNotionModalProps> = ({
                 <span>Knowledge Base Synchronized Successfully!</span>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
+                <div className="p-2 bg-surface dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
                   <span className="block font-semibold text-emerald-600">{result.records_created}</span>
                   <span className="text-[10px] text-slate-500">Created</span>
                 </div>
-                <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
+                <div className="p-2 bg-surface dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
                   <span className="block font-semibold text-sky-600">{result.records_updated}</span>
                   <span className="text-[10px] text-slate-500">Updated</span>
                 </div>
-                <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
+                <div className="p-2 bg-surface dark:bg-slate-900 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
                   <span className="block font-semibold text-slate-600 dark:text-slate-400">{result.records_skipped}</span>
                   <span className="text-[10px] text-slate-500">Unchanged</span>
                 </div>

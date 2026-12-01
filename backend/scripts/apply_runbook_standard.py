@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.database import SessionLocal  # noqa: E402
 from app.models.runbook import Runbook, RunbookStep  # noqa: E402
 from app.services.ingestion_service import compute_runbook_hash  # noqa: E402
+from scripts.runbook_format import build_steps, flags_of  # noqa: E402
 
 MARKER = "Runbook standardization (automated)"
 CONTENT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runbook_content")
@@ -88,14 +89,20 @@ def key_commands(entry):
     return out
 
 
+# Original card text kept for the one runbook that had it before the standardization.
+ORIGINAL_DESCRIPTIONS = {
+    "fm(fleet manager) down & up": "sometimes the fm keeps loading or doesn't open in that case please follow up the steps",
+}
+
+
 def apply_fields(rb: Runbook, e: dict):
-    rb.description = e.get("overview") or rb.description
-    rb.objective = (e.get("objective") or "").strip() or None
-    for key, col in LIST_FIELDS.items():
-        setattr(rb, col, lines(e.get(key)))
-    rb.rollback = (e.get("rollback") or "").strip() or None
-    rb.source_reference = (e.get("source_reference") or "").strip() or None
-    rb.last_updated_by = MARKER
+    """The lean layout: no overview/objective/prerequisites/rollback/source/safety/verification/related text. `optional_notes` holds
+    only the open 'Needs confirmation' items, which the UI shows as one amber box."""
+    rb.description = ORIGINAL_DESCRIPTIONS.get(rb.title.strip().lower())
+    for col in ("objective", "prerequisites", "verification_steps", "safety_notes", "rollback", "related_runbooks", "source_reference"):
+        setattr(rb, col, None)
+    rb.optional_notes = flags_of(e) or None
+    rb.last_updated_by = MARKER  # internal marker (lets re-runs find the runbooks this script created); never shown
     rb.is_verified = False
     rb.verified_by = None
     rb.verified_at = None
@@ -103,10 +110,10 @@ def apply_fields(rb: Runbook, e: dict):
 
 def make_steps(rb_id: str, e: dict):
     out = []
-    for idx, s in enumerate(e.get("steps", []), start=1):
+    for idx, s in enumerate(build_steps(e), start=1):
         out.append(RunbookStep(
             runbook_id=rb_id, step_number=idx, step_title=s.get("t") or None, instruction=s.get("i") or None, command=s.get("c") or None,
-            expected_output=s.get("e") or None, if_unexpected=s.get("u") or None, warning=s.get("w") or None, notes=s.get("n") or None,
+            expected_output=s.get("e") or None, if_unexpected=None, warning=s.get("w") or None, notes=s.get("n") or None,
         ))
     return out
 
@@ -169,7 +176,7 @@ def main(dry: bool):
                 seen_new_cmds.setdefault(k, e["title"])
 
             steps = [{"step_number": i, "step_title": s.get("t"), "command": s.get("c"), "instruction": s.get("i"),
-                      "warning": s.get("w"), "notes": s.get("n")} for i, s in enumerate(e.get("steps", []), start=1)]
+                      "warning": s.get("w"), "notes": s.get("n")} for i, s in enumerate(build_steps(e), start=1)]
             meta = {k: e.get(k) for k in ("ticket_type", "category", "product_area", "components")}
             meta.update({"form_type": None, "source_url": None})
             rb = Runbook(

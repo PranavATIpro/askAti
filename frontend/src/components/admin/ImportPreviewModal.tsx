@@ -20,15 +20,15 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
   const { summary, sample_rows, runbook_titles } = preview;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold block">
               Validation & Ingestion Preview
             </span>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-lg font-semibold text-ink dark:text-slate-100">
               Runbook Import Pre-Flight Report
             </h2>
           </div>
@@ -41,12 +41,12 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 scroll-area p-6 space-y-6">
           {/* Summary Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
               <span className="text-xs text-slate-500 block">Total Rows</span>
-              <span className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-1 block">
+              <span className="text-xl font-semibold text-ink dark:text-slate-100 mt-1 block">
                 {summary.total_rows_parsed}
               </span>
             </div>
@@ -97,7 +97,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
               {runbook_titles.map((title, idx) => (
                 <span
                   key={idx}
-                  className="px-2 py-0.5 rounded text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  className="px-2 py-0.5 rounded text-xs bg-surface dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                 >
                   {title}
                 </span>
@@ -132,7 +132,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
                       }
                     >
                       <td className="p-2.5 font-mono">{row.row_index}</td>
-                      <td className="p-2.5 font-medium text-slate-900 dark:text-slate-100">
+                      <td className="p-2.5 font-medium text-ink dark:text-slate-100">
                         {row.runbook_title || '<Blank Title>'}
                       </td>
                       <td className="p-2.5 font-mono">{row.step_number || '-'}</td>

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Filter, Loader2, BookOpen, Layers, RefreshCw, Plus } from 'lucide-react';
 import { Runbook, RunbookListResponse } from '../../types';
 import { api } from '../../services/api';
 import { RunbookCard } from './RunbookCard';
+import { useVerifier } from './useVerifier';
 import { RunbookDetailModal } from './RunbookDetailModal';
 import { CreateRunbookModal } from './CreateRunbookModal';
 
@@ -18,6 +19,11 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedTicketType, setSelectedTicketType] = useState('All');
   const [activeRunbookId, setActiveRunbookId] = useState<string | null>(null);
+
+  // Verification ticks on the cards: the changed runbook replaces its old copy in the list, so nothing else reloads or re-animates.
+  const verifier = useVerifier((updated) =>
+    setData((prev) => (prev ? { ...prev, items: prev.items.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)) } : prev))
+  );
 
   // Modals state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -40,9 +46,12 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
   const fetchRunbooks = () => load(false);
   const refreshQuietly = () => load(true);
 
+  // The first load shows the spinner; after that a search or filter swaps the results in place, so the scroll position does not jump.
+  const loadedOnce = useRef(false);
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchRunbooks();
+      load(loadedOnce.current);
+      loadedOnce.current = true;
     }, 200);
     return () => clearTimeout(timer);
   }, [search, selectedProductArea, selectedCategory, selectedTicketType]);
@@ -50,10 +59,10 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Top Filter and Search Bar */}
-      <div className="p-4 md:p-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+      <div className="p-4 md:p-6 border-b border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <h2 className="text-xl font-semibold text-ink dark:text-slate-100 flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-sky-600" />
               <span>Operational Runbook Knowledge Base</span>
             </h2>
@@ -91,7 +100,7 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search runbooks, commands, components..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-ink dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
             />
           </div>
 
@@ -99,7 +108,7 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
             <select
               value={selectedProductArea}
               onChange={(e) => setSelectedProductArea(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-ink dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
             >
               <option value="All">Product Area: All</option>
               {data?.product_areas?.map((pa) => (
@@ -114,7 +123,7 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-ink dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
             >
               <option value="All">Category: All</option>
               {data?.categories?.map((c) => (
@@ -129,7 +138,7 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
             <select
               value={selectedTicketType}
               onChange={(e) => setSelectedTicketType(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-ink dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
             >
               <option value="All">Ticket Type: All</option>
               {data?.ticket_types?.map((t) => (
@@ -142,8 +151,15 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
         </div>
       </div>
 
+      {verifier.error && (
+        <div role="alert" className="mx-4 md:mx-6 mt-3 px-3 py-2 rounded-md bg-danger-subtle border border-danger-border text-danger-ink text-sm flex items-center justify-between gap-3">
+          <span>{verifier.error}</span>
+          <button type="button" onClick={verifier.clearError} className="text-xs underline cursor-pointer">Dismiss</button>
+        </div>
+      )}
+
       {/* Runbook Grid Content */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
+      <div className="flex-1 scroll-area p-4 md:p-6">
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
             <Loader2 className="w-6 h-6 animate-spin text-sky-500" />
@@ -158,6 +174,8 @@ export const RunbookBrowser: React.FC<RunbookBrowserProps> = ({ onAskAboutRunboo
                 runbook={rb}
                 onSelect={(selected) => setActiveRunbookId(selected.id)}
                 onAskRunbook={onAskAboutRunbook}
+                onToggleVerified={verifier.toggle}
+                verifyBusy={verifier.busyId === rb.id}
               />
             ))}
           </div>

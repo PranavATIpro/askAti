@@ -95,14 +95,14 @@ export const IngestionAdmin: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-y-auto p-4 md:p-8 space-y-8">
+    <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-slate-950 scroll-area p-4 md:p-8 space-y-8">
       {/* Top Banner */}
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <span className="text-xs font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold block">
             System Administration
           </span>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5 flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-ink dark:text-slate-100 mt-0.5 flex items-center gap-2">
             <Database className="w-5 h-5 text-sky-600" />
             <span>Notion Runbook Ingestion Pipeline</span>
           </h2>
@@ -128,9 +128,9 @@ export const IngestionAdmin: React.FC = () => {
       )}
 
       {/* Upload & Ingestion Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-6">
+      <div className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-6">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-semibold text-ink dark:text-slate-100">
             Import Notion Database Export
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
@@ -209,10 +209,10 @@ export const IngestionAdmin: React.FC = () => {
       </div>
 
       {/* Ingestion Jobs Audit Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-4">
+      <div className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold text-ink dark:text-slate-100">
               Ingestion Job Audit History
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

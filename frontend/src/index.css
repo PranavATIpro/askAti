@@ -53,34 +53,35 @@
   --text-3xl:  32px;  --text-3xl--line-height: 1.2;
 
   /* Surface */
-  --color-canvas:         #f7f8f9;
-  --color-surface:        #ffffff;
-  --color-surface-subtle: #f7f8fa;
-  --color-surface-sunken: #e4e8ef;
-  --color-surface-hover:  rgba(22, 27, 41, 0.04);
-  --color-surface-active: rgba(22, 27, 41, 0.07);
+  /* Light theme: warm off-white page, slightly lighter panels, tinted wells. Nothing is pure white. */
+  --color-canvas:         #f3f1ec;
+  --color-surface:        #faf9f6;
+  --color-surface-subtle: #f1eee8;
+  --color-surface-sunken: #e6e2da;
+  --color-surface-hover:  rgba(64, 54, 36, 0.045);
+  --color-surface-active: rgba(64, 54, 36, 0.08);
 
   /* Ink */
-  --color-ink:          #1a1f2e;
-  --color-ink-muted:    #4a5068;
-  --color-ink-subtle:   #9ba3b8;
-  --color-ink-disabled: #b8becd;
+  --color-ink:          #2a2e37;
+  --color-ink-muted:    #565b68;
+  --color-ink-subtle:   #858a96;
+  --color-ink-disabled: #b3b3ba;
   --color-ink-inverse:  #ffffff;
 
   /* Line */
-  --color-line:        #e2e6ee;
-  --color-line-strong: #c8cedc;
-  --color-line-subtle: #eef0f4;
+  --color-line:        #e1ddd3;
+  --color-line-strong: #cdc8bb;
+  --color-line-subtle: #ebe8e0;
 
   /* Brand */
-  --color-brand:        #3cbfad;
-  --color-brand-hover:  #34998d;
+  --color-brand:        #2b9a8a;
+  --color-brand-hover:  #238376;
   --color-brand-fg:     #ffffff;
-  --color-brand-subtle: #e6f7f5;
-  --color-brand-muted:  #a8e5de;
-  --color-brand-border: rgba(60, 191, 173, 0.30);
-  --color-brand-ring:   rgba(60, 191, 173, 0.18);
-  --color-brand-ink:    #0e5c54;
+  --color-brand-subtle: #e3f1ed;
+  --color-brand-muted:  #a9d8d0;
+  --color-brand-border: rgba(43, 154, 138, 0.30);
+  --color-brand-ring:   rgba(43, 154, 138, 0.20);
+  --color-brand-ink:    #17594f;
 
   /* Status */
   --color-danger:        #e05252;
@@ -106,7 +107,7 @@
 
   --color-inverse-surface: #1a1f2e;
   --color-inverse-ink:     #ffffff;
-  --color-scrim:           rgba(26, 31, 46, 0.50);
+  --color-scrim:           rgba(40, 36, 28, 0.42);
 
   /* Radius, elevation, motion */
   --radius-sm: 4px;
@@ -114,17 +115,17 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
 
-  --shadow-raised:  0 1px 4px rgba(26, 31, 46, 0.12);
-  --shadow-overlay: 0 4px 20px rgba(26, 31, 46, 0.12);
-  --shadow-modal:   0 8px 24px rgba(26, 31, 46, 0.14);
+  --shadow-raised:  0 1px 2px rgba(60, 50, 30, 0.07), 0 1px 4px rgba(60, 50, 30, 0.04);
+  --shadow-overlay: 0 4px 18px rgba(60, 50, 30, 0.10);
+  --shadow-modal:   0 12px 32px rgba(60, 50, 30, 0.16);
   /* The stock shadow steps AskAti's classes use, mapped onto the three elevations. */
-  --shadow-2xs: 0 1px 2px rgba(26, 31, 46, 0.08);
-  --shadow-xs:  0 1px 4px rgba(26, 31, 46, 0.12);
-  --shadow-sm:  0 1px 4px rgba(26, 31, 46, 0.12);
-  --shadow-md:  0 4px 20px rgba(26, 31, 46, 0.12);
-  --shadow-lg:  0 8px 24px rgba(26, 31, 46, 0.14);
-  --shadow-xl:  0 8px 24px rgba(26, 31, 46, 0.14);
-  --shadow-2xl: 0 8px 24px rgba(26, 31, 46, 0.14);
+  --shadow-2xs: 0 1px 2px rgba(60, 50, 30, 0.06);
+  --shadow-xs:  0 1px 2px rgba(60, 50, 30, 0.07), 0 1px 4px rgba(60, 50, 30, 0.04);
+  --shadow-sm:  0 1px 2px rgba(60, 50, 30, 0.07), 0 1px 4px rgba(60, 50, 30, 0.04);
+  --shadow-md:  0 4px 18px rgba(60, 50, 30, 0.10);
+  --shadow-lg:  0 12px 32px rgba(60, 50, 30, 0.14);
+  --shadow-xl:  0 12px 32px rgba(60, 50, 30, 0.14);
+  --shadow-2xl: 0 12px 32px rgba(60, 50, 30, 0.16);
 
   --duration-instant: 100ms;
   --duration-fast:    150ms;
@@ -151,10 +152,10 @@
 
   /* ── Re-pointed Tailwind palettes (Watchtower values) ───────────────────── */
   --color-white: #ffffff;
-  --color-slate-50:  #f7f8f9;
-  --color-slate-100: #eef0f4;
-  --color-slate-200: #e2e6ee;
-  --color-slate-300: #c8cedc;
+  --color-slate-50:  #f3f1ec;
+  --color-slate-100: #ece9e1;
+  --color-slate-200: #e1ddd3;
+  --color-slate-300: #cdc8bb;
   --color-slate-400: #9ba3b8;
   --color-slate-500: #6b738c;
   --color-slate-600: #4a5068;
@@ -168,9 +169,9 @@
   --color-sky-200: #a8e5de;
   --color-sky-300: #7fe6d6;
   --color-sky-400: #4fd6c2;
-  --color-sky-500: #3cbfad;
-  --color-sky-600: #3cbfad;
-  --color-sky-700: #34998d;
+  --color-sky-500: #36ac9b;
+  --color-sky-600: #2b9a8a;
+  --color-sky-700: #238376;
   --color-sky-800: #0e5c54;
   --color-sky-900: #17564e;
   --color-sky-950: #10312d;
@@ -267,6 +268,17 @@
   --color-inverse-surface: #232834;
   --color-inverse-ink:     #e8ebf2;
   --color-scrim:           rgba(0, 0, 0, 0.72);
+
+  --shadow-raised:  0 1px 4px rgba(26, 31, 46, 0.12);
+  --shadow-overlay: 0 4px 20px rgba(26, 31, 46, 0.12);
+  --shadow-modal:   0 8px 24px rgba(26, 31, 46, 0.14);
+  --shadow-2xs: 0 1px 2px rgba(26, 31, 46, 0.08);
+  --shadow-xs:  0 1px 4px rgba(26, 31, 46, 0.12);
+  --shadow-sm:  0 1px 4px rgba(26, 31, 46, 0.12);
+  --shadow-md:  0 4px 20px rgba(26, 31, 46, 0.12);
+  --shadow-lg:  0 8px 24px rgba(26, 31, 46, 0.14);
+  --shadow-xl:  0 8px 24px rgba(26, 31, 46, 0.14);
+  --shadow-2xl: 0 8px 24px rgba(26, 31, 46, 0.14);
 }
 
 @layer base {
@@ -277,6 +289,8 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
     -webkit-font-smoothing: antialiased;
+    /* The page itself never scrolls (panels do), so a flick at the end of a panel must not rubber-band the whole window. */
+    overscroll-behavior: none;
     -moz-osx-font-smoothing: grayscale;
   }
   @media (max-width: 1535px) { html { font-size: 100%; } }
@@ -320,6 +334,17 @@
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
+}
+
+/* Every independently scrolling panel uses .scroll-area: native wheel / touchpad scrolling (no JS, no forced smoothing), the scroll stays
+   inside the panel (no chaining into the page behind), the scrollbar's space is reserved so content never shifts sideways when it
+   appears, and the browser keeps the visible content in place when things above it change size (scroll anchoring). */
+@utility scroll-area {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  overflow-anchor: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (prefers-reduced-motion: reduce) {

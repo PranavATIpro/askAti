@@ -6,17 +6,25 @@ interface ConfirmModalProps {
   title: string;
   message: string;
   confirmLabel: string;
+  /** The safe action (closes the dialog, nothing is lost). Defaults to "Cancel". */
+  cancelLabel?: string;
+  icon?: React.ReactNode;
   onConfirm: () => void;
   onClose: () => void;
 }
 
 // A short "are you sure?" step (Watchtower dialog look: scrim, rounded-xl panel, hairline header and footer). Escape or the backdrop cancels.
-export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, message, confirmLabel, onConfirm, onClose }) => {
+export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, message, confirmLabel, cancelLabel = 'Cancel', icon, onConfirm, onClose }) => {
   useEffect(() => {
     if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    // Capture phase + stopPropagation: Escape here only closes this dialog (Keep Editing); it never reaches the editor behind it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -24,7 +32,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, messa
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onClick={(e) => e.stopPropagation()}
     >
       <div
         role="alertdialog"
@@ -36,7 +48,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, messa
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-line">
           <div className="flex items-center gap-2.5">
             <span className="size-8 rounded-lg bg-danger-subtle text-danger-ink flex items-center justify-center shrink-0">
-              <Eraser className="w-4 h-4" />
+              {icon ?? <Eraser className="w-4 h-4" />}
             </span>
             <h3 id="confirm-title" className="text-md font-semibold text-ink">{title}</h3>
           </div>
@@ -52,7 +64,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, messa
             onClick={onClose}
             className="h-9 px-4 rounded-md border border-line bg-surface text-sm font-medium text-ink-muted hover:border-line-strong hover:bg-surface-subtle hover:text-ink cursor-pointer"
           >
-            Cancel
+            {cancelLabel}
           </button>
           <button
             type="button"

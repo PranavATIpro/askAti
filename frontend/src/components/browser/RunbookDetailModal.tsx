@@ -12,15 +12,14 @@ import {
   Loader2,
   CheckCircle2,
   ShieldAlert,
-  ShieldCheck,
-  LogOut,
+  PencilOff,
 } from 'lucide-react';
 import { Runbook, RunbookStep } from '../../types';
 import { api } from '../../services/api';
-import { getReviewer, clearReviewer, ReviewerSession } from '../../services/reviewer';
 import { DeleteConfirmModal } from '../common/DeleteConfirmModal';
-import { VerificationBadge } from './VerificationBadge';
-import { ReviewerSignInModal } from './ReviewerSignInModal';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { VerifyControl } from './VerifyControl';
+import { useVerifier } from './useVerifier';
 import { RunbookView } from './RunbookView';
 import { cn } from '../../lib/utils';
 
@@ -57,15 +56,19 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
 
   // Dialog behaviour
   const [closing, setClosing] = useState(false);
+  // Leaving the editor with unsaved changes: which exit the person asked for, held until they confirm ('close' = X, 'discard' = Discard).
+  const [pendingExit, setPendingExit] = useState<null | 'close' | 'discard'>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const pressedOnOverlay = useRef(false);
 
-  // Verification
-  const [reviewer, setReviewer] = useState<ReviewerSession | null>(() => getReviewer());
-  const [showSignIn, setShowSignIn] = useState(false);
-  const [pendingVerify, setPendingVerify] = useState<boolean | null>(null);
-  const [verifying, setVerifying] = useState(false);
+  // Verification (same control as on the cards)
+  const verifier = useVerifier((updated) => {
+    setRunbook(updated);
+    setDraft(updated);
+    onRunbookUpdated?.();
+  });
 
   const fetchDetail = () => {
     if (!runbookId) return;
@@ -86,31 +89,82 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
     setShowDeleteConfirm(false);
     setSaveSuccess(false);
     setClosing(false);
+    setPendingExit(null);
     setRunbook(null);
+    bodyRef.current?.scrollTo({ top: 0 });
     fetchDetail();
   }, [runbookId]);
 
-  // Closing plays a short exit animation first. Editing blocks dismissal (outside click / Escape) so a stray click cannot throw away a draft.
-  const requestClose = useCallback(() => {
-    if (isEditing || closing) return;
+  // The editor's real content, so "unsaved changes" means the draft actually differs from what is saved (not merely "edit mode is on").
+  const editable = (r: Runbook | null) =>
+    JSON.stringify(
+      r
+        ? {
+            title: (r.title || '').trim(),
+            description: r.description || '',
+            category: r.category || '',
+            product_area: r.product_area || '',
+            components: r.components || '',
+            form_type: r.form_type || '',
+            ticket_type: r.ticket_type || '',
+            source_url: r.source_url || '',
+            steps: (r.steps || []).map((st) => [st.step_title || '', st.instruction || '', st.command || '', st.expected_output || '', st.warning || '', st.notes || '']),
+          }
+        : null
+    );
+  const dirty = isEditing && !!draft && !!runbook && editable(draft) !== editable(runbook);
+
+  // Closing plays a short exit animation first.
+  const startClose = useCallback(() => {
+    if (closing) return;
     setClosing(true);
     window.setTimeout(onClose, EXIT_MS);
-  }, [isEditing, closing, onClose]);
+  }, [closing, onClose]);
 
-  const nestedOpen = showDeleteConfirm || showSignIn;
+  // Backdrop clicks and the like never dismiss while editing, so a stray click cannot throw away a draft.
+  const requestClose = useCallback(() => {
+    if (isEditing) return;
+    startClose();
+  }, [isEditing, startClose]);
 
-  // Escape closes the dialog (a nested dialog handles its own Escape first).
+  // Leaving the editor (X, Discard, Escape): the ONE place that decides whether to ask. Nothing changed -> leave at once; otherwise the
+  // same confirmation opens and nothing is discarded until "Discard Changes" is pressed.
+  const exitEditing = (then: 'close' | 'discard') => {
+    if (runbook) setDraft(JSON.parse(JSON.stringify(runbook)));
+    setIsEditing(false);
+    setError(null);
+    if (then === 'close') startClose();
+  };
+  const attemptExit = (then: 'close' | 'discard') => {
+    if (dirty) setPendingExit(then);
+    else exitEditing(then);
+  };
+
+  const nestedOpen = showDeleteConfirm || pendingExit !== null;
+
+  // Escape: closes the dialog, or - while editing - goes through the same unsaved-changes check as the X button.
   useEffect(() => {
     if (!runbookId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !nestedOpen) {
-        e.preventDefault();
-        requestClose();
-      }
+      if (e.key !== 'Escape' || nestedOpen) return;
+      e.preventDefault();
+      if (isEditing) attemptExit('close');
+      else requestClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [runbookId, nestedOpen, requestClose]);
+  });
+
+  // A reload or tab close would lose the draft too.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   // While open: the page behind does not scroll, focus moves into the dialog, and goes back to what opened it afterwards.
   useEffect(() => {
@@ -158,15 +212,6 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
       setIsEditing(true);
       setError(null);
     }
-  };
-
-  const handleCancelEdit = () => {
-    // Discard draft edits completely
-    if (runbook) {
-      setDraft(JSON.parse(JSON.stringify(runbook)));
-    }
-    setIsEditing(false);
-    setError(null);
   };
 
   const handleDraftChange = (field: keyof Runbook, value: any) => {
@@ -240,14 +285,6 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
         form_type: draft.form_type || undefined,
         ticket_type: draft.ticket_type || undefined,
         source_url: draft.source_url || undefined,
-        // Sections are sent as they are (an emptied box clears the section).
-        objective: draft.objective ?? undefined,
-        prerequisites: draft.prerequisites ?? undefined,
-        verification_steps: draft.verification_steps ?? undefined,
-        safety_notes: draft.safety_notes ?? undefined,
-        rollback: draft.rollback ?? undefined,
-        optional_notes: draft.optional_notes ?? undefined,
-        related_runbooks: draft.related_runbooks ?? undefined,
         steps: (draft.steps || []).map((s, idx) => ({
           step_number: idx + 1,
           step_title: s.step_title || undefined,
@@ -256,7 +293,6 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
           warning: s.warning || undefined,
           notes: s.notes || undefined,
           expected_output: s.expected_output || undefined,
-          if_unexpected: s.if_unexpected || undefined,
         })),
       });
 
@@ -291,114 +327,6 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
       setDeleting(false);
     }
   };
-
-  const applyVerification = async (verified: boolean, session: ReviewerSession) => {
-    if (!runbook) return;
-    setVerifying(true);
-    setError(null);
-    try {
-      const updated = await api.setVerification(runbook.id, verified, session.name, session.key);
-      setRunbook(updated);
-      setDraft(updated);
-      onRunbookUpdated?.();
-    } catch (err: any) {
-      if (err.status === 403) {
-        // The key was refused (changed, or never valid): sign out and ask again.
-        clearReviewer();
-        setReviewer(null);
-        setPendingVerify(verified);
-        setShowSignIn(true);
-        setError('Your reviewer sign-in is no longer valid. Please sign in again.');
-      } else {
-        setError(err.message || 'Failed to update verification');
-      }
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const toggleVerified = () => {
-    if (!runbook) return;
-    const next = !runbook.is_verified;
-    if (reviewer) applyVerification(next, reviewer);
-    else {
-      setPendingVerify(next);
-      setShowSignIn(true);
-    }
-  };
-
-  const handleOpenRelated = async (title: string) => {
-    try {
-      const res = await api.getRunbooks({ q: title, limit: 10 });
-      const hit = res.items.find((r) => r.title.trim().toLowerCase() === title.trim().toLowerCase());
-      if (hit && onOpenRunbook) onOpenRunbook(hit.id);
-      else setError(`The related runbook “${title}” could not be found.`);
-    } catch {
-      setError('Could not open the related runbook.');
-    }
-  };
-
-  const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
-
-  const verificationPanel = runbook && (
-    <section
-      aria-label="Verification status"
-      className={cn(
-        'rounded-lg border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3',
-        runbook.is_verified ? 'border-success-border bg-success-subtle' : 'border-line bg-surface-subtle'
-      )}
-    >
-      <div className="space-y-1 min-w-0">
-        <VerificationBadge verified={runbook.is_verified} />
-        <p className="text-xs text-ink-muted">
-          {runbook.is_verified
-            ? `Reviewed and verified by ${runbook.verified_by || 'a reviewer'}${runbook.verified_at ? ` on ${fmtDate(runbook.verified_at)}` : ''}.`
-            : 'Nobody has reviewed this runbook yet. Treat it with care and confirm commands before running them.'}
-        </p>
-      </div>
-      <div className="flex items-center gap-3 shrink-0">
-        {reviewer ? (
-          <>
-            <label className={cn('inline-flex items-center gap-2 text-sm font-medium text-ink select-none', verifying ? 'opacity-60' : 'cursor-pointer')}>
-              <input
-                type="checkbox"
-                className="size-4 accent-[var(--color-brand)] cursor-pointer"
-                checked={runbook.is_verified}
-                disabled={verifying}
-                onChange={toggleVerified}
-              />
-              Mark as verified
-              {verifying && <Loader2 className="w-3.5 h-3.5 animate-spin text-ink-subtle" />}
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                clearReviewer();
-                setReviewer(null);
-              }}
-              title={`Signed in as ${reviewer.name}. Click to sign out.`}
-              className="inline-flex items-center gap-1 text-xs text-ink-subtle hover:text-ink cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Sign out
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setPendingVerify(null);
-              setShowSignIn(true);
-            }}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-line bg-surface text-sm font-medium text-ink-muted hover:border-line-strong hover:text-ink cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            Reviewer sign-in
-          </button>
-        )}
-      </div>
-    </section>
-  );
 
   return (
     <div
@@ -441,11 +369,18 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                   Unsaved Draft
                 </span>
               )}
-              {!isEditing && runbook && <VerificationBadge verified={runbook.is_verified} compact />}
             </div>
             <h2 id="runbook-dialog-title" className="text-xl font-semibold text-ink mt-1 leading-snug break-words">
               {isEditing ? draft?.title || 'Edit Runbook' : runbook?.title || 'Loading runbook...'}
             </h2>
+            {!isEditing && runbook && (
+              <VerifyControl
+                className="mt-2"
+                verified={runbook.is_verified}
+                busy={verifier.busyId === runbook.id}
+                onToggle={() => verifier.toggle(runbook)}
+              />
+            )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {!isEditing && runbook && (
@@ -459,7 +394,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
               </button>
             )}
             <button
-              onClick={requestClose}
+              onClick={() => (isEditing ? attemptExit('close') : requestClose())}
               aria-label="Close"
               className="p-1.5 rounded-md text-ink-subtle hover:text-ink hover:bg-surface-hover cursor-pointer"
             >
@@ -469,18 +404,18 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-6">
+        <div ref={bodyRef} className="flex-1 scroll-area p-5 sm:p-6 space-y-6">
           {saveSuccess && (
             <div className="p-3 rounded-lg bg-success-subtle border border-success-border text-success-ink text-sm flex items-center gap-2 animate-fade-in">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Runbook updated.{runbook && !runbook.is_verified ? ' Its verification was cleared; a reviewer needs to verify it again.' : ''}</span>
+              <span>Runbook updated.{runbook && !runbook.is_verified ? ' Its verification was cleared; tick it again once the changes are checked.' : ''}</span>
             </div>
           )}
 
-          {error && (
+          {(error || verifier.error) && (
             <div role="alert" className="p-3 rounded-lg bg-danger-subtle border border-danger-border text-danger-ink text-sm flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{error || verifier.error}</span>
             </div>
           )}
 
@@ -498,7 +433,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
               <div className="p-3 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30 text-xs text-sky-900 dark:text-sky-200 flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-sky-600 shrink-0" />
                 <span>
-                  <strong>Manual Edit Mode:</strong> Modify instructions, commands, warnings, or add/delete steps. Changes will NOT take effect until you click <strong>Save Changes</strong> below. Saving changes to a verified runbook clears its verification until a reviewer verifies it again.
+                  <strong>Manual Edit Mode:</strong> Modify instructions, commands, warnings, or add/delete steps. Changes will NOT take effect until you click <strong>Save Changes</strong> below. Saving changes to a verified runbook clears its verification until you tick it again.
                 </span>
               </div>
 
@@ -516,7 +451,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                       type="text"
                       value={draft.title}
                       onChange={(e) => handleDraftChange('title', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-semibold"
                     />
                   </div>
 
@@ -529,7 +464,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                       value={draft.category || ''}
                       onChange={(e) => handleDraftChange('category', e.target.value)}
                       placeholder="e.g. Software, Hardware"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                     />
                   </div>
 
@@ -542,7 +477,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                       value={draft.product_area || ''}
                       onChange={(e) => handleDraftChange('product_area', e.target.value)}
                       placeholder="e.g. Map, Streamlit, Sensor"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                     />
                   </div>
 
@@ -555,90 +490,20 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                       value={draft.components || ''}
                       onChange={(e) => handleDraftChange('components', e.target.value)}
                       placeholder="e.g. Lidar, Battery, Delfino"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                     />
                   </div>
 
                   <div className="md:col-span-3">
                     <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Overview / Description
+                      Card summary (optional)
                     </label>
                     <textarea
                       rows={2}
                       value={draft.description || ''}
                       onChange={(e) => handleDraftChange('description', e.target.value)}
-                      placeholder="Overview of when and why to execute this procedure..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Objective</label>
-                    <textarea
-                      rows={3}
-                      value={draft.objective || ''}
-                      onChange={(e) => handleDraftChange('objective', e.target.value)}
-                      placeholder="What a successful run achieves"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Prerequisites</label>
-                    <textarea
-                      rows={3}
-                      value={draft.prerequisites || ''}
-                      onChange={(e) => handleDraftChange('prerequisites', e.target.value)}
-                      placeholder="One per line: permissions, tools, access"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Verification</label>
-                    <textarea
-                      rows={3}
-                      value={draft.verification_steps || ''}
-                      onChange={(e) => handleDraftChange('verification_steps', e.target.value)}
-                      placeholder="One per line: how to confirm it worked"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Safety and precautions</label>
-                    <textarea
-                      rows={3}
-                      value={draft.safety_notes || ''}
-                      onChange={(e) => handleDraftChange('safety_notes', e.target.value)}
-                      placeholder="One per line"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Rollback / recovery</label>
-                    <textarea
-                      rows={3}
-                      value={draft.rollback || ''}
-                      onChange={(e) => handleDraftChange('rollback', e.target.value)}
-                      placeholder="Only if a safe rollback is known"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Notes</label>
-                    <textarea
-                      rows={3}
-                      value={draft.optional_notes || ''}
-                      onChange={(e) => handleDraftChange('optional_notes', e.target.value)}
-                      placeholder="One per line"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <label className="block font-medium text-ink-muted mb-1">Related runbooks</label>
-                    <textarea
-                      rows={3}
-                      value={draft.related_runbooks || ''}
-                      onChange={(e) => handleDraftChange('related_runbooks', e.target.value)}
-                      placeholder="One exact runbook title per line"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                      placeholder="Short text shown on the card"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -677,7 +542,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                               value={step.step_title || ''}
                               onChange={(e) => handleStepChange(idx, 'step_title', e.target.value)}
                               placeholder={`Step ${step.step_number} Title`}
-                              className="px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold w-64 md:w-80"
+                              className="px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-semibold w-64 md:w-80"
                             />
                           </div>
                           <div className="flex items-center gap-1">
@@ -720,7 +585,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                               value={step.instruction || ''}
                               onChange={(e) => handleStepChange(idx, 'instruction', e.target.value)}
                               placeholder="Step instructions for the intern/technician..."
-                              className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                              className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                             />
                           </div>
 
@@ -744,43 +609,34 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                                 type="text"
                                 value={step.expected_output || ''}
                                 onChange={(e) => handleStepChange(idx, 'expected_output', e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-0.5">If not as expected (optional)</label>
-                              <input
-                                type="text"
-                                value={step.if_unexpected || ''}
-                                onChange={(e) => handleStepChange(idx, 'if_unexpected', e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                               />
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          <div className="grid grid-cols-1 gap-2">
                             <div>
                               <label className="block text-[11px] font-medium text-amber-700 dark:text-amber-400 mb-0.5">
-                                ⚠️ Safety Warning (optional)
+                                Safety note (optional)
                               </label>
-                              <input
-                                type="text"
+                              <textarea
+                                rows={2}
                                 value={step.warning || ''}
                                 onChange={(e) => handleStepChange(idx, 'warning', e.target.value)}
-                                placeholder="e.g. Warning text"
-                                className="w-full px-2.5 py-1.5 rounded border border-amber-300 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-slate-900 dark:text-slate-100"
+                                placeholder="Only when the command needs caution"
+                                className="w-full px-2.5 py-1.5 rounded border border-amber-300 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-ink dark:text-slate-100"
                               />
                             </div>
                             <div>
                               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-0.5">
-                                ℹ️ Operational Notes (optional)
+                                Helpful notes / shortcuts (optional)
                               </label>
-                              <input
-                                type="text"
+                              <textarea
+                                rows={4}
                                 value={step.notes || ''}
                                 onChange={(e) => handleStepChange(idx, 'notes', e.target.value)}
-                                placeholder="Documentation notes"
-                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                                placeholder={'One per line. "# Heading" starts a group (Terminal, Vim...). Use `key` for keys.'}
+                                className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                               />
                             </div>
                           </div>
@@ -796,15 +652,7 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
           )}
 
           {/* VIEW MODE */}
-          {!isEditing && runbook && !loading && (
-            <>
-              <RunbookView runbook={runbook} verificationPanel={verificationPanel} onOpenRelated={handleOpenRelated} />
-              <div className="pt-3 border-t border-line text-xs text-ink-subtle flex flex-wrap items-center justify-between gap-2">
-                <span>{runbook.last_updated_by ? `Last updated by ${runbook.last_updated_by}` : 'Last updated'}</span>
-                <span>{fmtDate(runbook.updated_at)}</span>
-              </div>
-            </>
-          )}
+          {!isEditing && runbook && !loading && <RunbookView runbook={runbook} />}
         </div>
 
         {/* Footer */}
@@ -813,10 +661,10 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
             <>
               <button
                 type="button"
-                onClick={handleCancelEdit}
+                onClick={() => attemptExit('discard')}
                 className="px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
               >
-                Cancel (Discard Changes)
+                Discard
               </button>
               <button
                 type="button"
@@ -857,13 +705,30 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
                   className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-brand text-brand-fg hover:bg-brand-hover text-sm font-medium cursor-pointer"
                 >
                   <Bot className="w-4 h-4" />
-                  <span>Ask Assistant About This</span>
+                  <span className="sm:hidden whitespace-nowrap">Ask Assistant</span>
+                  <span className="hidden sm:inline whitespace-nowrap">Ask Assistant About This</span>
                 </button>
               )}
             </>
           )}
         </div>
       </div>
+
+      {/* Unsaved changes: shared by X, Discard and Escape. "Keep Editing" (the default) changes nothing. */}
+      <ConfirmModal
+        isOpen={pendingExit !== null}
+        title="Discard unsaved changes?"
+        message="You have made changes to this runbook that haven't been saved. Are you sure you want to discard them?"
+        cancelLabel="Keep Editing"
+        confirmLabel="Discard Changes"
+        icon={<PencilOff className="w-4 h-4" />}
+        onClose={() => setPendingExit(null)}
+        onConfirm={() => {
+          const then = pendingExit;
+          setPendingExit(null);
+          if (then) exitEditing(then);
+        }}
+      />
 
       {/* Double-Check Permanent Deletion Modal */}
       <DeleteConfirmModal
@@ -875,21 +740,6 @@ export const RunbookDetailModal: React.FC<RunbookDetailModalProps> = ({
         onClose={() => setShowDeleteConfirm(false)}
       />
 
-      <ReviewerSignInModal
-        isOpen={showSignIn}
-        onClose={() => {
-          setShowSignIn(false);
-          setPendingVerify(null);
-        }}
-        onSignedIn={(session) => {
-          setReviewer(session);
-          setShowSignIn(false);
-          setError(null);
-          // If a tick triggered the sign-in, carry it out now.
-          if (pendingVerify !== null) applyVerification(pendingVerify, session);
-          setPendingVerify(null);
-        }}
-      />
     </div>
   );
 };

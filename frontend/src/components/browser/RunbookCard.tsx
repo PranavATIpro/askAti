@@ -1,17 +1,19 @@
 import React from 'react';
 import { BookOpen, Layers, ArrowRight, ExternalLink } from 'lucide-react';
 import { Runbook } from '../../types';
-import { VerificationBadge } from './VerificationBadge';
+import { VerifyControl } from './VerifyControl';
 
 interface RunbookCardProps {
   runbook: Runbook;
   onSelect: (runbook: Runbook) => void;
   onAskRunbook?: (title: string) => void;
+  onToggleVerified?: (runbook: Runbook) => void;
+  verifyBusy?: boolean;
   /** position in the grid, used only to stagger the entrance */
   index?: number;
 }
 
-export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onAskRunbook, index = 0 }) => {
+export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onAskRunbook, onToggleVerified, verifyBusy, index = 0 }) => {
   return (
     <div
       role="button"
@@ -25,7 +27,7 @@ export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onA
           onSelect(runbook);
         }
       }}
-      className="group border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900/80 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] animate-slide-up active:translate-y-0 active:shadow-raised flex flex-col justify-between cursor-pointer"
+      className="group border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-surface dark:bg-slate-900/80 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] animate-slide-up active:translate-y-0 active:shadow-raised flex flex-col justify-between cursor-pointer"
     >
       <div>
         <div className="flex items-start justify-between gap-2">
@@ -38,14 +40,14 @@ export const RunbookCard: React.FC<RunbookCardProps> = ({ runbook, onSelect, onA
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <VerificationBadge verified={runbook.is_verified} compact />
+            <VerifyControl verified={runbook.is_verified} busy={verifyBusy} onToggle={() => onToggleVerified?.(runbook)} />
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
               {runbook.steps_count} {runbook.steps_count === 1 ? 'step' : 'steps'}
             </span>
           </div>
         </div>
 
-        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mt-2.5 leading-snug">
+        <h3 className="text-base font-semibold text-ink dark:text-slate-100 mt-2.5 leading-snug">
           {runbook.title}
         </h3>
 

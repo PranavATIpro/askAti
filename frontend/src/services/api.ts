@@ -117,24 +117,16 @@ export const api = {
     return res.json();
   },
 
-  /** Confirms a reviewer key before it is used (sign-in). Resolves true when the server accepts it. */
-  async checkReviewerKey(key: string): Promise<boolean> {
-    const res = await fetch(`${API_BASE}/reviewer/check`, { headers: { 'X-Admin-Key': key } });
-    return res.ok;
-  },
-
-  /** Ticks or unticks a runbook's verification. Needs the reviewer key; the server records who and when. */
-  async setVerification(id: string, verified: boolean, reviewer: string, key: string): Promise<Runbook> {
+  /** Ticks or unticks a runbook's verification (no key or login). */
+  async setVerification(id: string, verified: boolean): Promise<Runbook> {
     const res = await fetch(`${API_BASE}/runbooks/${id}/verification`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key },
-      body: JSON.stringify({ verified, reviewer }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verified }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: 'Failed to update verification' }));
-      const e = new Error(err.detail || 'Failed to update verification') as Error & { status?: number };
-      e.status = res.status;
-      throw e;
+      throw new Error(err.detail || 'Failed to update verification');
     }
     return res.json();
   },

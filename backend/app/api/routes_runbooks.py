@@ -1,6 +1,6 @@
 from typing import Optional, List
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Header
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.runbook import Runbook, RunbookStep
@@ -8,7 +8,6 @@ from app.schemas.runbook import (
     RunbookResponse, RunbookDetailResponse, RunbookListResponse,
     RunbookCreate, RunbookUpdate, RunbookStepResponse, VerificationUpdate
 )
-from app.config import settings
 from app.services.search_service import SearchService
 from app.services.ingestion_service import compute_runbook_hash, IngestionService
 
@@ -25,23 +24,6 @@ def _detail(rb: Runbook) -> RunbookDetailResponse:
     resp = RunbookDetailResponse.model_validate(rb)
     resp.steps_count = len(rb.steps)
     return resp
-
-
-def require_reviewer_key(x_admin_key: Optional[str] = Header(None)):
-    """
-    Changing a runbook's verification status needs the reviewer key (ADMIN_API_KEY). Unlike the ingestion routes, which let a request
-    with no key through, this one refuses it: AskAti has no user accounts or roles, so a shared secret is the only authorization it can
-    enforce. Anyone without the key can read the status but not change it.
-    """
-    if not settings.ADMIN_API_KEY or x_admin_key != settings.ADMIN_API_KEY:
-        raise HTTPException(status_code=403, detail="A valid reviewer key is required to change verification status")
-    return True
-
-
-@router.get("/reviewer/check")
-def check_reviewer_key(_authorized: bool = Depends(require_reviewer_key)):
-    """Lets the UI confirm a reviewer key at sign-in, before anyone tries to change a status with it."""
-    return {"ok": True}
 
 
 @router.get("/runbooks", response_model=RunbookListResponse)
@@ -281,20 +263,13 @@ def update_runbook(
 
 
 @router.patch("/runbooks/{runbook_id}/verification", response_model=RunbookDetailResponse)
-def set_verification(
-    runbook_id: str,
-    payload: VerificationUpdate,
-    db: Session = Depends(get_db),
-    _authorized: bool = Depends(require_reviewer_key),
-):
-    """Marks a runbook verified or not verified, recording who did it and when. Needs the reviewer key (X-Admin-Key header)."""
-    reviewer = payload.reviewer.strip()
-    if not reviewer:
-        raise HTTPException(status_code=400, detail="Reviewer name is required")
+def set_verification(runbook_id: str, payload: VerificationUpdate, db: Session = Depends(get_db)):
+    """Ticks or unticks a runbook's verification. No key or login is needed: it is a plain checkbox. Who/when are still stored."""
     rb = db.query(Runbook).filter(Runbook.id == runbook_id).first()
     if not rb:
         raise HTTPException(status_code=404, detail="Runbook not found")
 
+    reviewer = (payload.reviewer or "").strip() or None
     rb.is_verified = payload.verified
     rb.verified_by = reviewer if payload.verified else None
     rb.verified_at = datetime.now(timezone.utc) if payload.verified else None

@@ -35,7 +35,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
         <Bot className="w-4 h-4" />
       </div>
 
-      <div className="flex-1 max-w-3xl space-y-3 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-4 shadow-xs">
+      <div className="flex-1 max-w-3xl space-y-3 bg-surface dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-4 shadow-xs">
         {/* Assistant Header */}
         <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">

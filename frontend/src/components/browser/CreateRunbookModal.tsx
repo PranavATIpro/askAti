@@ -129,8 +129,8 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="animate-scale-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in">
+      <div className="animate-scale-in bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div className="flex items-center gap-2.5">
@@ -138,7 +138,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+              <h3 className="text-base font-semibold text-ink dark:text-slate-100 leading-tight">
                 Create New Operational Runbook
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -155,7 +155,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
+        <form onSubmit={handleSave} className="flex-1 scroll-area p-6 space-y-6">
           {error && (
             <div className="p-3 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
@@ -179,7 +179,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Map Generation, Lidar Frame Recovery, Motor CAN Debug"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-medium"
                 />
               </div>
 
@@ -190,7 +190,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                 >
                   <option value="Software">Software</option>
                   <option value="Hardware">Hardware</option>
@@ -208,7 +208,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                   value={productArea}
                   onChange={(e) => setProductArea(e.target.value)}
                   placeholder="e.g. Map, Streamlit, Sensor, Motors, Navigation"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                 />
               </div>
 
@@ -221,7 +221,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                   value={components}
                   onChange={(e) => setComponents(e.target.value)}
                   placeholder="e.g. Lidar, Battery, Wheel Calibration, Delfino Board"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                 />
               </div>
 
@@ -234,7 +234,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                   value={ticketType}
                   onChange={(e) => setTicketType(e.target.value)}
                   placeholder="e.g. Incident, Knowlege, Problem"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                 />
               </div>
 
@@ -247,7 +247,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Summary of what this runbook diagnoses and when engineers should execute it..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                 />
               </div>
             </div>
@@ -285,7 +285,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                         value={step.step_title}
                         onChange={(e) => handleStepChange(idx, 'step_title', e.target.value)}
                         placeholder={`Step ${step.step_number} Title`}
-                        className="px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold w-64 md:w-80"
+                        className="px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100 font-semibold w-64 md:w-80"
                       />
                     </div>
                     <div className="flex items-center gap-1">
@@ -329,7 +329,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                         value={step.instruction}
                         onChange={(e) => handleStepChange(idx, 'instruction', e.target.value)}
                         placeholder="Detailed instructions for the intern/technician..."
-                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                       />
                     </div>
 
@@ -356,7 +356,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                           value={step.warning}
                           onChange={(e) => handleStepChange(idx, 'warning', e.target.value)}
                           placeholder="e.g. Ensure emergency stop is pressed before proceeding"
-                          className="w-full px-2.5 py-1.5 rounded border border-amber-300 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-slate-900 dark:text-slate-100"
+                          className="w-full px-2.5 py-1.5 rounded border border-amber-300 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-ink dark:text-slate-100"
                         />
                       </div>
                       <div>
@@ -368,7 +368,7 @@ export const CreateRunbookModal: React.FC<CreateRunbookModalProps> = ({
                           value={step.notes}
                           onChange={(e) => handleStepChange(idx, 'notes', e.target.value)}
                           placeholder="Tips, log file locations, or parameter values"
-                          className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                          className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-surface dark:bg-slate-800 text-ink dark:text-slate-100"
                         />
                       </div>
                     </div>
